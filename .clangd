@@ -1,0 +1,2 @@
+Diagnostics:
+  UnusedIncludes: None # Strict から None に変更
