@@ -9,9 +9,12 @@
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
+#include <glm/ext/matrix_clip_space.hpp>
 
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
-
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <iostream>
 #include <vector>
@@ -113,24 +116,79 @@ MeshFile LoadMesh(const std::string& path)
 
     typedef struct Vertex 
     {
-        float x, y;
+        float x,y,z;
+        float u,v;
     } Vertex;
 
-    // std::cout<<sizeof(Vertex)<<std::endl;
-    // std::cout<<sizeof(float)<<std::endl;
-
-    Vertex triangleVertices[3] = {
-        {  0.0f,  0.5f,  }, 
-        { -0.5f, -0.5f,  }, 
-        {  0.5f, -0.5f,  }  
+    Vertex spriteVertices[4] = {
+    //   【位置座標: X, Y, Z】      【UV座標: U, V】
+    { -0.5f,  0.5f, 0.0f,     0.0f, 0.0f }, // 0: 左上 (テクスチャの左上)
+    {  0.5f,  0.5f, 0.0f,     1.0f, 0.0f }, // 1: 右上 (テクスチャの右上)
+    { -0.5f, -0.5f, 0.0f,     0.0f, 1.0f }, // 2: 左下 (テクスチャの左下)
+    {  0.5f, -0.5f, 0.0f,     1.0f, 1.0f }  // 3: 右下 (テクスチャの右下)
+                                            //
     };
+
+    // 四角形を2つの三角形（左上・右上・左下 と 左下・右上・右下）に分ける指示書
+    Uint16 spriteIndices[6] = {
+    0, 1, 2,  // 1つ目の三角形（左上 -> 右上 -> 左下）
+    2, 1, 3   // 2つ目の三角形（左下 -> 右上 -> 右下）
+    };
+
+    SDL_GPUBuffer* indexBuffer = nullptr;
+    {
+        // 2. インデックスバッファの作成
+        SDL_GPUBufferCreateInfo indexStorageInfo = {};
+
+        indexStorageInfo.size = sizeof(spriteIndices);           // 2バイト × 6 = 12バイト
+        indexStorageInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;        // ★インデックスバッファ用として指定
+
+        indexBuffer = SDL_CreateGPUBuffer(device, &indexStorageInfo);
+
+        SDL_GPUTransferBufferCreateInfo transfer;
+        SDL_zero(transfer); 
+        transfer.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+        transfer.size = sizeof(spriteIndices);
+
+
+        SDL_GPUTransferBuffer* indexTransferBuffer = SDL_CreateGPUTransferBuffer(device, &transfer);
+
+        // データを転送バッファにマップしてコピー
+        void* indexDataPtr = SDL_MapGPUTransferBuffer(device, indexTransferBuffer, false);
+        SDL_memcpy(indexDataPtr, spriteIndices, sizeof(spriteIndices));
+        SDL_UnmapGPUTransferBuffer(device, indexTransferBuffer);
+
+        // コマンドバッファを介してアップロードを実行
+        SDL_GPUCommandBuffer* uploadCmdBuf = SDL_AcquireGPUCommandBuffer(device);
+        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(uploadCmdBuf);
+        
+
+        SDL_GPUTransferBufferLocation location = {};
+        location.transfer_buffer = indexTransferBuffer;
+        location.offset = 0;
+
+        SDL_GPUBufferRegion indexCopyDescription = { };
+        indexCopyDescription.size = sizeof(spriteIndices);
+        indexCopyDescription.offset = 0;
+        indexCopyDescription.buffer = indexBuffer;
+
+        SDL_UploadToGPUBuffer(copyPass,&location,&indexCopyDescription,false);
+
+        SDL_EndGPUCopyPass(copyPass);
+        SDL_SubmitGPUCommandBuffer(uploadCmdBuf);
+
+        // 不要になった転送バッファは解放してOK
+        SDL_ReleaseGPUTransferBuffer(device, indexTransferBuffer);
+    } 
+
+    //頂点
 
     //upload vertex data to GPU buffer
     SDL_GPUBufferCreateInfo buffer_info;
     SDL_zero(buffer_info);
 
     buffer_info.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    buffer_info.size = sizeof(triangleVertices);
+    buffer_info.size = sizeof(spriteVertices);
 
     SDL_GPUBuffer* vertex_buffer = SDL_CreateGPUBuffer(device,&buffer_info);
 
@@ -138,12 +196,12 @@ MeshFile LoadMesh(const std::string& path)
     SDL_zero(transfer_info);
     
     transfer_info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    transfer_info.size = sizeof(triangleVertices);
+    transfer_info.size = sizeof(spriteVertices);
 
     SDL_GPUTransferBuffer* transfer_buffer = SDL_CreateGPUTransferBuffer(device,&transfer_info);
     void* data_ptr = SDL_MapGPUTransferBuffer(device,transfer_buffer,false);
 
-    SDL_memcpy(data_ptr,triangleVertices,sizeof(triangleVertices));
+    SDL_memcpy(data_ptr,spriteVertices,sizeof(spriteVertices));
     SDL_UnmapGPUTransferBuffer(device,transfer_buffer);
     SDL_GPUCommandBuffer* upload_cmd = SDL_AcquireGPUCommandBuffer(device);
     SDL_GPUCopyPass* copy_pass = SDL_BeginGPUCopyPass(upload_cmd);
@@ -155,7 +213,7 @@ MeshFile LoadMesh(const std::string& path)
     SDL_GPUBufferRegion dst_region = {};
     dst_region.buffer = vertex_buffer;
     dst_region.offset = 0;
-    dst_region.size = sizeof(triangleVertices);
+    dst_region.size = sizeof(spriteVertices);
 
     SDL_UploadToGPUBuffer(copy_pass,&src_location,&dst_region,false);
     SDL_EndGPUCopyPass(copy_pass);
@@ -168,7 +226,7 @@ MeshFile LoadMesh(const std::string& path)
     SDL_ReleaseGPUTransferBuffer(device,transfer_buffer);
 
 
-    return MeshFile{vertex_buffer};
+    return MeshFile{vertex_buffer,indexBuffer};
 }
 
 void RegisterCommandBuffer(const std::vector<MeshFile> &meshes,int pipeline)
@@ -208,14 +266,24 @@ void RegisterCommandBuffer(const std::vector<MeshFile> &meshes,int pipeline)
         SDL_BindGPUGraphicsPipeline(render_pass,Resource::GetPipeline(pipeline));
 
         //std::cout<<Resource::GetPipeline(pipeline)<<std::endl;
-        
+       
         for (const auto& mesh : meshes)
         {
             SDL_GPUBufferBinding vertex_binding;
             vertex_binding.buffer = mesh.vertexBuffer;
             vertex_binding.offset = 0;
             SDL_BindGPUVertexBuffers(render_pass,0,&vertex_binding,1);    
-            SDL_DrawGPUPrimitives(render_pass, 3, 1, 0, 0); 
+
+
+
+            SDL_GPUBufferBinding indexBinding = {}; 
+
+            indexBinding.buffer = mesh.indexBuffer;
+            indexBinding.offset = 0;
+            SDL_BindGPUIndexBuffer(render_pass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_16BIT);
+
+            SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
+            //SDL_DrawGPUPrimitives(render_pass,4, 1, 0, 0); 
 
 
         }
@@ -231,30 +299,34 @@ void RegisterCommandBuffer(const std::vector<MeshFile> &meshes,int pipeline)
 
 // SDL_GPUVertexAttribute attribute_desc[1];
 // SDL_GPUVertexBufferDescription buffer_desc[1];
-
-
-int GenPipeline(ShaderFile vertex,ShaderFile fragment)
+int GenPipeline(ShaderFile vertex, ShaderFile fragment)
 {
-    SDL_GPUVertexAttribute attribute_desc[1];
+    // ★修正点1: 属性（位置とUV）が2つあるので、配列のサイズを [2] に増やします
+    SDL_GPUVertexAttribute attribute_desc[2]; 
     SDL_GPUVertexBufferDescription buffer_desc[1];
-
 
     buffer_desc[0].slot = 0;
     buffer_desc[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
     buffer_desc[0].instance_step_rate = 0;
-    buffer_desc[0].pitch = sizeof(float) * 2;
-
+    buffer_desc[0].pitch = sizeof(float) * 5; // one vertex consists of 5 floats (X, Y, Z, U, V)
+    
+    // position attribute
     attribute_desc[0].location = 0;
-    attribute_desc[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attribute_desc[0].buffer_slot = 0;
+    attribute_desc[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
     attribute_desc[0].offset = 0;
+    
+    // uv attribute
+    attribute_desc[1].location = 1;
+    attribute_desc[1].buffer_slot = 0;
+    attribute_desc[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attribute_desc[1].offset = sizeof(float) * 3; // position size
 
     SDL_GPUVertexInputState vertex_input_state;
     vertex_input_state.vertex_buffer_descriptions = buffer_desc;
     vertex_input_state.num_vertex_buffers = 1;
     vertex_input_state.vertex_attributes = attribute_desc;
-    vertex_input_state.num_vertex_attributes = 1;
-
-    
+    vertex_input_state.num_vertex_attributes = 2;
 
     SDL_GPUGraphicsPipelineCreateInfo pipeline_info;
     SDL_zero(pipeline_info);
@@ -265,22 +337,16 @@ int GenPipeline(ShaderFile vertex,ShaderFile fragment)
     SDL_GPUColorTargetDescription color_target_desc;
     SDL_zero(color_target_desc);
 
-    color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device,window);
-
+    color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device, window);
 
     pipeline_info.target_info.color_target_descriptions = &color_target_desc;
     pipeline_info.target_info.num_color_targets = 1;
     pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pipeline_info.vertex_input_state = vertex_input_state;
-
-    SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
     
-
-        //SDL_Log("%s", SDL_GetError());
-
+    SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device, &pipeline_info);
 
     return Resource::SetPipeline(pipeline);
-
 }
 
 void Init(glm::ivec2 windowSize,const char* windowTitle)
@@ -424,7 +490,7 @@ bool ShouldClose()
     return false;
 }
 
-
+
 void Close()
 {
     Resource::DeleteShader();

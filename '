@@ -1,0 +1,18 @@
+
+// uniform data
+cbuffer TransformBuffer : register(b0)
+{
+    float4x4 worldViewProjection; // 行列（位置変換用）
+};
+
+// input vertex data
+struct VERTEX_INPUT
+{
+    float4 position : POSITION;  // 頂点座標
+};
+
+
+float4 main(VERTEX_INPUT input) : SV_POSITION
+{
+    return mul(input.position,worldViewProjection); 
+}
