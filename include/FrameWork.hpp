@@ -1,6 +1,7 @@
-#include <SDL3_shadercross/SDL_shadercross.h>
-
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
+
+#include <SDL3_shadercross/SDL_shadercross.h>
+#include <glm/matrix.hpp>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -33,11 +34,11 @@ struct ShaderInfo
 
 struct Camera
 {
-    glm::vec3 position = glm::vec3(0.0f, 0.0f,-5.0f);
-    glm::vec2 aspectRatio = glm::vec2(16.0f, 9.0f);
+    glm::vec3 position = glm::vec3(0.0f, 0.0f,0.0f);
+    float aspectRatio = 16.0f / 9.0f; // width / height
     float fov = glm::radians(45.0f);
     
-    glm::vec3 target = glm::vec3(0.0f, 0.0f, -1.0f);
+    glm::vec3 target = glm::vec3(0.0f, 0.0f, 1.0f);
     enum class Type
     {
         Perspective,
@@ -48,30 +49,29 @@ struct Camera
     
     glm::mat4 GetViewMatrix() const
     {
-        glm::mat4 view = glm::lookAt(
-                position,
-                target,
-                glm::vec3(0.0f, 1.0f, 0.0f)
-        );
 
-        float aspect = aspectRatio.x / aspectRatio.y;
        
         glm::mat4 projection;
         if(type == Camera::Type::Perspective)
         {
-            projection = glm::perspective(glm::radians(45.0f),aspect,0.1f,100.0f);
         } 
         else 
         { 
-            projection = glm::ortho(glm::radians(45.0f),aspect,0.1f,100.0f);
+            // not use
+//            projection = glm::ortho(-2560 / 2.0f,2560 / 2.0f,-2560 / 2.0f,2560 / 2.0f,0.1f,100.0f);
+            //projection = glm::ortho(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
         }
         
-        glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
-        glm::mat4 wvp = projection * view * model;
 
-        return glm::transpose(wvp); // row major
+        
+        glm::mat4 view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
+        projection = glm::perspective(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
+        return projection * view;
+
     }
 };
+
+glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale);
 
 struct ShaderFile
 {
@@ -87,7 +87,6 @@ struct MeshFile
     SDL_GPUBuffer* indexBuffer;
     const size_t vertexSize = sizeof(float) * 5 * 4;
 };
-
 struct VertexDesc
 {
     int slot;
@@ -109,7 +108,28 @@ struct CommandBuffer
 
 };
 
-void RegisterCommandBuffer(const std::vector<MeshFile> &meshes,int pipeline);
+struct Texture
+{
+    const SDL_GPUTexture* texture;
+    const int width;
+    const int height;
+};
+
+struct RenderData
+{
+    Texture texture;
+
+    struct Matrix
+    {
+        glm::mat4 modelMatrix;
+        glm::mat4 cameraMatrix;
+    };
+
+    Matrix matrix;
+};
+
+
+void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeline);
 int GenPipeline(ShaderFile vertex,ShaderFile fragment);
 MeshFile LoadMesh(const std::string& path);
 ShaderFile LoadShader(ShaderInfo &info);
