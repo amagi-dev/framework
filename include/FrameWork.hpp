@@ -71,6 +71,9 @@ struct Camera
     }
 };
 
+
+
+
 glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale);
 
 struct ShaderFile

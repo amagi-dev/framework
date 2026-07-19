@@ -257,13 +257,7 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
         color_target_info.store_op = SDL_GPU_STOREOP_STORE;
 
 
-
-
-
-        SDL_PushGPUVertexUniformData(cmd_buffer,0,&renderDatas[0].matrix,sizeof(renderDatas[0].matrix));
-        
-
-        SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd_buffer,&color_target_info,1,NULL);
+       SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd_buffer,&color_target_info,1,NULL);
         SDL_BindGPUGraphicsPipeline(render_pass,Resource::GetPipeline(pipeline));
 
        
@@ -278,6 +272,25 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
             indexBinding.buffer = indexBuffer;
             indexBinding.offset = 0;
             SDL_BindGPUIndexBuffer(render_pass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_16BIT);
+
+            SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix));
+            
+            struct ColorUniform
+            {
+                float r;
+                float g;
+                float b;
+                float a;
+            };
+
+            ColorUniform colorUniform = {}; // 赤色の例
+            colorUniform.r = 1.0f; 
+            colorUniform.g = 1.0f; 
+            colorUniform.b = 0.0f; 
+            colorUniform.a = 1.0f; 
+                                   
+            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&colorUniform,sizeof(ColorUniform));
+
 
             SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
             //SDL_DrawGPUPrimitives(render_pass,4, 1, 0, 0); 
@@ -416,7 +429,8 @@ ShaderFile LoadShader(ShaderInfo &info)
 
     hlsl.source = source;
     hlsl.entrypoint = "main";
-                                                //
+    hlsl.props = SDL_CreateProperties();
+
     if(info.stage == ShaderInfo::Stage::Vertex)
     {
         hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
@@ -429,23 +443,32 @@ ShaderFile LoadShader(ShaderInfo &info)
     {
         SDL_Quit();
     }
-                                                //
+
     void* spirv = SDL_ShaderCross_CompileSPIRVFromHLSL(&hlsl,&size);
 
     if(spirv == nullptr) 
     {
-        SDL_Log("Failed to compile HLSL to SPIR-V: %s",SDL_GetError());
+        SDL_Log("Failed to compile HLSL to SPIR-V file path: %s Log: %s",info.path.c_str(),SDL_GetError());
         SDL_Quit();
     }
+    
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_ShaderCross_GraphicsShaderMetadata* metadata = SDL_ShaderCross_ReflectGraphicsSPIRV((Uint8*)spirv,size,props);
+
+    if(metadata == nullptr) 
+    {
+        SDL_Log("Failed to reflect SPIR-V file path: %s Log: %s",info.path.c_str(),SDL_GetError());
+        SDL_Quit();
+    }
+
     
     SDL_GPUShaderCreateInfo shaderInfo; 
     SDL_zero(shaderInfo);
 
-    shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV; 
-
+    shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
     if(hlsl.shader_stage == SDL_SHADERCROSS_SHADERSTAGE_VERTEX) 
     {
-        shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX; 
+        shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     } 
     else if(hlsl.shader_stage == SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT) 
     {
@@ -454,17 +477,16 @@ ShaderFile LoadShader(ShaderInfo &info)
     else 
     {
         SDL_Log("Unsupported shader stage");
-        SDL_Quit();
-    
+        SDL_Quit(); 
     }
     
-    shaderInfo.code = (const Uint8*)spirv;           
+    shaderInfo.code = (const Uint8*)spirv;
     shaderInfo.code_size = size;                  
     shaderInfo.entrypoint = "main";
-    shaderInfo.num_samplers = info.samplerCount;
-    shaderInfo.num_storage_textures = info.storageTextureCount;
-    shaderInfo.num_storage_buffers = info.storageBufferCount;
-    shaderInfo.num_uniform_buffers = info.uniformBufferCount;
+    shaderInfo.num_samplers = metadata->resource_info.num_samplers;
+    shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
+    shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;
+    shaderInfo.num_uniform_buffers = metadata->resource_info.num_uniform_buffers;
 
     SDL_GPUShader* shader = nullptr;
     shader = SDL_CreateGPUShader(device,&shaderInfo);
@@ -476,7 +498,6 @@ ShaderFile LoadShader(ShaderInfo &info)
     }
     
     int id = Resource::SetShader(info.path,info.stage,shader);
-
     return ShaderFile{info.path.c_str(),info.stage,id};
 }
 

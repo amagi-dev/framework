@@ -17,20 +17,18 @@ int main()
     //info.path = "../assets/color/vertex.hlsl";
     ShaderFile shaderVertex = LoadShader(info);
 
-
     info.samplerCount = 0;
     info.storageTextureCount = 0;
     info.storageBufferCount = 0;
-    info.uniformBufferCount = 0; 
+    info.uniformBufferCount = 1; 
     info.stage = ShaderInfo::Stage::Fragment;
-    info.path = "../assets/fragment.hlsl";
+    info.path = "../assets/monochromatic.hlsl";
+    //info.path = "../assets/fragment.hlsl";
     //info.path = "../assets/color/fragment.hlsl";
     ShaderFile shaderFragment = LoadShader(info);
 
-    
-
     glm::mat4 model = GetModelMatrix(glm::vec3(0,0,10),45,glm::vec3(1,1,1));
-    
+
     Camera camera;
     camera.type = Camera::Type::Orthographic;
     camera.position = glm::vec3(0,0,-10);
@@ -42,10 +40,6 @@ int main()
     RenderData data = {};
     data.matrix.modelMatrix = model;
     data.matrix.cameraMatrix = camera.GetViewMatrix();
-
-
-//    data.matrix.viewMatrix = glm::transpose(data.matrix.viewMatrix);
-//    data.matrix.modelMatrix = glm::transpose(data.matrix.modelMatrix);
 
     
     render.push_back(data);
