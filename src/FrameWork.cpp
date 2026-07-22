@@ -5,10 +5,9 @@
 #include <SDL3/SDL_gpu.h>
 
 #include <SDL3_shadercross/SDL_shadercross.h>
-
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
+//#include <assimp/Importer.hpp>
+//#include <assimp/scene.h>
+//#include <assimp/postprocess.h>
 #include <glm/ext/matrix_clip_space.hpp>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -263,17 +262,20 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
        
         for(const auto& data : renderDatas)
         {
+            // Bind vertex and index buffers
             SDL_GPUBufferBinding vertexBinding = {};
             vertexBinding.buffer = vertexBuffer;
             vertexBinding.offset = 0;
             SDL_BindGPUVertexBuffers(render_pass,0,&vertexBinding,1);    
-
+            
             SDL_GPUBufferBinding indexBinding = {}; 
             indexBinding.buffer = indexBuffer;
             indexBinding.offset = 0;
             SDL_BindGPUIndexBuffer(render_pass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_16BIT);
 
-            SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix));
+
+
+            SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
             
             struct ColorUniform
             {
@@ -289,11 +291,12 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
             colorUniform.b = 0.0f; 
             colorUniform.a = 1.0f; 
                                    
-            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&colorUniform,sizeof(ColorUniform));
+            //SDL_PushGPUFragmentUniformData(cmd_buffer,0,&colorUniform,sizeof(ColorUniform));
 
 
             SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
             //SDL_DrawGPUPrimitives(render_pass,4, 1, 0, 0); 
+
         }
 
         SDL_EndGPURenderPass(render_pass);        
@@ -420,6 +423,7 @@ ShaderFile LoadShader(ShaderInfo &info)
     if (source == nullptr) 
     {
         SDL_Log("Failed to open HLSL file: %s",info.path.c_str());
+        SDL_Log("SDL_LoadFile failed: %s", SDL_GetError());
         SDL_Quit();
     }
 
