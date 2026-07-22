@@ -3,6 +3,7 @@
 #include <SDL3/SDL_oldnames.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
+#include <SDL3_image/SDL_image.h>
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 //#include <assimp/Importer.hpp>
@@ -25,6 +26,9 @@ static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
 static SDL_Renderer* renderer = nullptr;
 
+static SDL_GPUTexture* texture = nullptr;
+
+static SDL_GPUSampler* gpuSampler = nullptr;
 
 class Resource
 {
@@ -92,8 +96,121 @@ static SDL_GPUBuffer* vertexBuffer = nullptr;
 static SDL_GPUBuffer* indexBuffer = nullptr;
 
 
+
+
+SDL_GPUTexture* LoadTextureToGPU(const char* filePath)
+{
+    // 1. 画像ファイルをCPUメモリ(Surface)にロード
+    SDL_Surface* surface = IMG_Load(filePath);
+    if (!surface) 
+    {
+        SDL_Log("画像のロードに失敗: %s", SDL_GetError());
+        return NULL;
+    }
+
+    // RGBA8888フォーマットに変換（GPUで扱いやすくするため）
+    SDL_Surface* convertedSurface = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_RGBA32);
+   // SDL_Surface* convertedSurface = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_RGBA8888);
+    SDL_DestroySurface(surface); // 元のSurfaceは不要なので解放
+
+    if (!convertedSurface) {
+        SDL_Log("Surface変換に失敗: %s", SDL_GetError());
+        return NULL;
+    }
+    
+    SDL_Log("画像のロードに成功: %d",(SDL_PixelFormat)convertedSurface->format);
+
+    //SDL_Log("画像のロードに成功: %s (幅: %d, 高さ: %d)", filePath, convertedSurface->w, convertedSurface->h);
+
+    // 2. GPU上にテクスチャ（VulkanでいうVkImage）を作成
+    SDL_GPUTextureCreateInfo textureInfo = {
+        .type = SDL_GPU_TEXTURETYPE_2D,
+        .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, // RGBA 8bit
+        .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,         // シェーダーでサンプリング（Sample）する用途
+        .width = (Uint32)convertedSurface->w,
+        .height = (Uint32)convertedSurface->h,
+        .layer_count_or_depth = 1,
+        .num_levels = 1
+    };
+    SDL_GPUTexture* gpuTexture = SDL_CreateGPUTexture(device, &textureInfo);
+
+    // 3. CPUからGPUへデータを転送するためのバッファを作成
+    Uint32 imageSize = convertedSurface->w * convertedSurface->h * 4; // RGBA = 4 bytes/pixel
+    SDL_GPUTransferBufferCreateInfo transferInfo = {
+        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+        .size = imageSize
+    };
+    SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
+
+    // 転送バッファのメモリ領域をマップ（書き込み可能化）して画像データをコピー
+    void* mapPtr = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+    SDL_memcpy(mapPtr, convertedSurface->pixels, imageSize);
+    SDL_UnmapGPUTransferBuffer(device, transferBuffer);
+
+    // 4. コマンドバッファを使って転送バッファからGPUテクスチャへデータ転送を実行
+    SDL_GPUCommandBuffer* cmdBuffer = SDL_AcquireGPUCommandBuffer(device);
+    SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(cmdBuffer);
+
+    SDL_GPUTextureTransferInfo source = {
+        .transfer_buffer = transferBuffer,
+        .offset = 0
+    };
+    SDL_GPUTextureRegion destination = {
+        .texture = gpuTexture,
+        .w = (Uint32)convertedSurface->w,
+        .h = (Uint32)convertedSurface->h,
+        .d = 1
+    };
+
+    // 転送コマンド発行
+    SDL_UploadToGPUTexture(copyPass, &source, &destination, false);
+
+    SDL_EndGPUCopyPass(copyPass);
+    SDL_SubmitGPUCommandBuffer(cmdBuffer); // 転送処理を確定・実行
+
+    // 5. 後片付け（CPU側メモリと転送バッファの解放）
+    SDL_DestroySurface(convertedSurface);
+    SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+
+
+    return gpuTexture; // これをシェーダーバインド時に使う
+}
+
+
+SDL_GPUSampler* CreateGpuSampler()
+{
+    SDL_GPUSamplerCreateInfo samplerInfo = {
+        // 1. フィルタリング設定（拡大・縮小時の補間）
+        .min_filter = SDL_GPU_FILTER_NEAREST, // 縮小時：滑らかに補間（バイリニア）
+        .mag_filter = SDL_GPU_FILTER_NEAREST, // 拡大時：滑らかに補間（バイリニア）
+        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR, // ミップマップの補間
+
+        // 2. アドレスモード（UV座標が 0.0~1.0 を超えた時の挙動）
+        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 横方向：端の色を伸ばす
+        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 縦方向：端の色を伸ばす
+        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+
+        // 3. その他（必要に応じて）
+        .mip_lod_bias = 0.0f,
+        .max_anisotropy = 1.0f,
+        .enable_anisotropy = false,
+        .enable_compare = false
+    };
+
+    SDL_GPUSampler* sampler = SDL_CreateGPUSampler(device, &samplerInfo);
+    if (!sampler) {
+        SDL_Log("サンプラーの作成に失敗: %s", SDL_GetError());
+    }
+
+    return sampler;
+}
+
+
 void InitSprite()
 {
+    texture = LoadTextureToGPU("../assets/tank.png");
+    gpuSampler = CreateGpuSampler();
+
     typedef struct Vertex 
     {
         float x,y,z;
@@ -141,7 +258,6 @@ void InitSprite()
         // コマンドバッファを介してアップロードを実行
         SDL_GPUCommandBuffer* uploadCmdBuf = SDL_AcquireGPUCommandBuffer(device);
         SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(uploadCmdBuf);
-        
 
         SDL_GPUTransferBufferLocation location = {};
         location.transfer_buffer = indexTransferBuffer;
@@ -223,7 +339,6 @@ glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const g
 }
 
 
-
 void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeline)
 {
     
@@ -236,7 +351,7 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
     }
 
     SDL_GPUTexture* swapchain_texture;
-    if(!SDL_AcquireGPUSwapchainTexture(cmd_buffer, window, &swapchain_texture, NULL, NULL)) 
+    if(!SDL_AcquireGPUSwapchainTexture(cmd_buffer,window,&swapchain_texture,NULL,NULL)) 
     {
         SDL_Log("Failed to acquire swapchain texture: %s", SDL_GetError());
         SDL_SubmitGPUCommandBuffer(cmd_buffer); 
@@ -256,7 +371,7 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
         color_target_info.store_op = SDL_GPU_STOREOP_STORE;
 
 
-       SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd_buffer,&color_target_info,1,NULL);
+        SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd_buffer,&color_target_info,1,NULL);
         SDL_BindGPUGraphicsPipeline(render_pass,Resource::GetPipeline(pipeline));
 
        
@@ -272,26 +387,32 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
             indexBinding.buffer = indexBuffer;
             indexBinding.offset = 0;
             SDL_BindGPUIndexBuffer(render_pass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_16BIT);
-
-
-
+           
+            // vertex uniform data
             SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
+           
+
+
+            // fragment uniform data
             
-            struct ColorUniform
+            // texture
+            SDL_GPUTextureSamplerBinding textureBinding = { };
+            textureBinding.texture = texture;
+            textureBinding.sampler = gpuSampler;
+            SDL_BindGPUFragmentSamplers(render_pass,0,&textureBinding,1);
+            
+            
+            struct UVUniform
             {
-                float r;
-                float g;
-                float b;
-                float a;
+                glm::vec2 start;
+                glm::vec2 end;
             };
 
-            ColorUniform colorUniform = {}; // 赤色の例
-            colorUniform.r = 1.0f; 
-            colorUniform.g = 1.0f; 
-            colorUniform.b = 0.0f; 
-            colorUniform.a = 1.0f; 
-                                   
-            //SDL_PushGPUFragmentUniformData(cmd_buffer,0,&colorUniform,sizeof(ColorUniform));
+            UVUniform uvUniform;
+            uvUniform.start = glm::vec2(0.0f, 0.0f);
+            uvUniform.end = glm::vec2(1.0f, 1.0f);
+
+            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&uvUniform,sizeof(UVUniform));
 
 
             SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
@@ -348,7 +469,9 @@ int GenPipeline(ShaderFile vertex,ShaderFile fragment)
     SDL_GPUColorTargetDescription color_target_desc;
     SDL_zero(color_target_desc);
 
-    color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device, window);
+
+    color_target_desc.blend_state.enable_blend = false;
+    color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device,window);
 
     pipeline_info.target_info.color_target_descriptions = &color_target_desc;
     pipeline_info.target_info.num_color_targets = 1;
@@ -368,7 +491,6 @@ void Init(glm::ivec2 windowSize,const char* windowTitle)
     //SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
 
     SDL_SetHint(SDL_HINT_RENDER_GPU_DEBUG, "1"); // "0" で無効
-                                              //
     if(SDL_Init(SDL_INIT_VIDEO) == false) 
     {
         std::cerr << "SDL3 init faild: " << SDL_GetError() << std::endl;
@@ -388,10 +510,6 @@ void Init(glm::ivec2 windowSize,const char* windowTitle)
     SDL_SetWindowBordered(window,true);
 
 
-    // SDL_PropertiesID props = SDL_CreateProperties();
-    // SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, true);
-    // device = SDL_CreateGPUDeviceWithProperties(props);
-    
     device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC,true,NULL);
 
     if (device == nullptr)
@@ -464,7 +582,6 @@ ShaderFile LoadShader(ShaderInfo &info)
         SDL_Log("Failed to reflect SPIR-V file path: %s Log: %s",info.path.c_str(),SDL_GetError());
         SDL_Quit();
     }
-
     
     SDL_GPUShaderCreateInfo shaderInfo; 
     SDL_zero(shaderInfo);

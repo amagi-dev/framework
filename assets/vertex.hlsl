@@ -6,7 +6,6 @@ struct VSInput
 
 cbuffer UniformBuffer : register(b0,space1)
 {
-
     float4x4 modelMatrix;
     float4x4 cameraMatrix;
 };
