@@ -44,6 +44,7 @@ target_include_directories(${EXE_NAME} PRIVATE "${EXE_INCLUDE_PATH}" "${IMGUI_IN
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_shadercross")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
+target_link_libraries(${EXE_NAME} PRIVATE "assimp")
 #target_link_libraries(${EXE_NAME} PRIVATE "box2d")
 target_link_libraries(${EXE_NAME} PRIVATE "GL")
 target_link_libraries(${EXE_NAME} PRIVATE "m")

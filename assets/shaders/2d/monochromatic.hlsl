@@ -6,14 +6,23 @@
     one color rederer
 */
 
+struct PS_Input
+{
+    float4 pos : SV_Position;
+    float2 uv  : TEXCOORD0;
+};
 
 cbuffer Uniform : register(b0, space3)
 {
     float4 color;
 };
 
-float4 main() : SV_Target
+float4 main(PS_Input input) : SV_Target
 {
+    float4 outColor = color;
+    clip(outColor.a - 0.1f);
 
-    return float4(color.x,color.y,color.z,color.w);
+    return outColor;
 }
+
+

@@ -1,4 +1,4 @@
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE //SDL vulkanで必須
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 #include <glm/matrix.hpp>
@@ -25,10 +25,6 @@ struct ShaderInfo
     Stage stage;
     
     std::string path;
-    int samplerCount;
-    int storageTextureCount;
-    int storageBufferCount;
-    int uniformBufferCount;
 };
 
 
@@ -47,27 +43,23 @@ struct Camera
 
     Type type = Type::Perspective;
     
-    glm::mat4 GetViewMatrix() const
+    glm::mat4 GetCameraMatrix() const
     {
-
-       
         glm::mat4 projection;
         if(type == Camera::Type::Perspective)
         {
+            projection = glm::perspective(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
         } 
         else 
-        { 
-            // not use
-//            projection = glm::ortho(-2560 / 2.0f,2560 / 2.0f,-2560 / 2.0f,2560 / 2.0f,0.1f,100.0f);
-            //projection = glm::ortho(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
+        {
+            SDL_Log("Orthographic projection is not implemented yet.");
+            SDL_Quit();
+
+            //projection = glm::ortho(-2560 / 2.0f,2560 / 2.0f,-2560 / 2.0f,2560 / 2.0f,0.1f,100.0f);
         }
-        
-
-        
+                
         glm::mat4 view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
-        projection = glm::perspective(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
 
-        //projection = glm::ortho(-2560 / 2.0f,2560 / 2.0f,-1440 / 2.0f,1440 / 2.0f,0.1f,100.0f);
 
         return projection * view;
 
@@ -79,20 +71,14 @@ struct Camera
 
 glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale);
 
-struct ShaderFile
-{
-    const std::string path;
-    const ShaderInfo::Stage stage;
-    const int id;
-};
-
-
+//Mesh
 struct MeshFile
 {
     SDL_GPUBuffer* vertexBuffer;
     SDL_GPUBuffer* indexBuffer;
     const size_t vertexSize = sizeof(float) * 5 * 4;
 };
+
 struct VertexDesc
 {
     int slot;
@@ -114,16 +100,31 @@ struct CommandBuffer
 
 };
 
-struct Texture
+struct TextureHandle
 {
-    const SDL_GPUTexture* texture;
+    uint32_t id;
     const int width;
     const int height;
+    const int channel;
+};
+
+
+struct ShaderHandle
+{
+    uint32_t id;
+    const std::string path;
+    const ShaderInfo::Stage stage;
+};
+
+struct PipelineHandle
+{
+    uint32_t id;
+
 };
 
 struct RenderData
 {
-    Texture texture;
+    TextureHandle texture;
 
     struct Matrix
     {
@@ -134,10 +135,31 @@ struct RenderData
     Matrix matrix;
 };
 
+struct Mesh
+{
+public:
 
-void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeline);
-int GenPipeline(ShaderFile vertex,ShaderFile fragment);
-MeshFile LoadMesh(const std::string& path);
-ShaderFile LoadShader(ShaderInfo &info);
+    const uint32_t id;
+private:
+};
+
+
+// SDL_GPUにそのまま渡すための頂点構造体
+struct Vertex {
+    float position[3];
+    float normal[3];
+    float texcoord[2];
+};
+struct MeshData {
+    std::vector<Vertex> vertices;
+    std::vector<uint32_t> indices;
+};
+
+bool loadGLTF(const std::string& path,std::vector<MeshData>& outMeshes);
+
+void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline);
+PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
+ShaderHandle LoadShader(ShaderInfo &info);
+
+Mesh LoadMesh(const std::string& path);
 bool ShouldClose();
-

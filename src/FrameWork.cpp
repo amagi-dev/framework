@@ -7,9 +7,10 @@
 
 
 #include <SDL3_shadercross/SDL_shadercross.h>
-//#include <assimp/Importer.hpp>
-//#include <assimp/scene.h>
-//#include <assimp/postprocess.h>
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
 #include <glm/ext/matrix_clip_space.hpp>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -27,54 +28,117 @@ static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
 static SDL_Renderer* renderer = nullptr;
 
-static SDL_GPUTexture* texture = nullptr;
 
+// test code
+static SDL_GPUTexture* texture = nullptr;
 static SDL_GPUSampler* gpuSampler = nullptr;
+
+struct ShaderFile
+{
+    const std::string path;
+    const ShaderInfo::Stage stage;
+    const int id;
+};
+
 
 class Resource
 {
 
-private:
-    struct Shader
-    {
-        const std::string path;
-        const ShaderInfo::Stage type;
-        SDL_GPUShader* const program;
-    };
-    
-    struct Mesh
-    {
-        const std::string path;
-        const int id;
-    };
-
-    static std::vector<Shader> shaders;
-    static std::vector<SDL_GPUGraphicsPipeline*> pipelines;
 
 public:
     
-    static int SetShader(const std::string& path,ShaderInfo::Stage stage,SDL_GPUShader* program)
-    {
-        shaders.push_back({path,stage,program});
 
-        return (int)shaders.size();
+    static uint32_t SetTextureFile(SDL_GPUTexture* texture,const std::string& path,int width,int height,int channels)
+    {
+        TextureFile textureFile = {texture,path,width,height,channels};
+        textures.push_back(textureFile);
+
+        return textures.size();
     }
 
-    static int SetPipeline(SDL_GPUGraphicsPipeline* pipeline)
+    static uint32_t SetShaderFile(SDL_GPUShader* shader,const std::string& path,ShaderInfo::Stage stage)
     {
-        pipelines.push_back(pipeline);
+        ShaderFile shaderFile = {shader,path,stage};
+        shaders.push_back(shaderFile);
+
+        return shaders.size();
+    }
+
+    static uint32_t SetPipelineFile(SDL_GPUGraphicsPipeline* pipeline)
+    {
+        //SDL_Log("SetPipelineFile id: %d",pipelines.size() + 1);
+
+        PipelineFile pipelineFile = {pipeline};
+        pipelines.push_back(pipelineFile);
 
         return pipelines.size();
     }
-
-    static SDL_GPUShader* GetShader(int id)
+    
+    struct TextureFile
     {
 
-        return shaders.at(id - 1).program;
+        SDL_GPUTexture* const program;
+        const std::string path;
+        const int width;
+        const int height;
+        const int channels;
+    };
+
+    struct ShaderFile
+    {
+        SDL_GPUShader* const program;
+        const std::string path;
+        const ShaderInfo::Stage type;
+    };
+    
+    struct ModelFile
+    {
+        const std::string path;
+    };
+
+    struct PipelineFile
+    {
+        SDL_GPUGraphicsPipeline* const program;
+    };
+
+    static std::vector<ShaderFile> shaders;
+    static std::vector<PipelineFile> pipelines;
+    static std::vector<TextureFile> textures;
+    
+    //Shader
+    static ShaderFile GetShader(ShaderHandle handle)
+    {
+        if((handle.id == 0) || (handle.id > shaders.size()))
+        {
+            SDL_Log("ShaderHandle id: %d",handle.id);
+            SDL_Quit();
+        }
+        return shaders.at(handle.id - 1);
     }
     
+    //Pipeline
+    static PipelineFile GetPipeline(PipelineHandle handle)
+    {
+        if((handle.id == 0) || (handle.id > pipelines.size()))
+        {
+            SDL_Log("PipelineHandle id: %d",handle.id);
+            SDL_Quit();
+        }
+        return pipelines.at(handle.id - 1);
+    }
 
-    static void DeleteShader()
+    //Texture
+    static TextureFile GetTexture(TextureHandle handle)
+    {
+        if((handle.id == 0) || (handle.id > textures.size()))
+        {
+            SDL_Log("TextureHandle id: %d",handle.id);
+            SDL_Quit();
+        }
+        return textures.at(handle.id - 1);
+    }
+ 
+    static void FreeShader()
     {
         for (const auto& shader : shaders)
         {
@@ -84,42 +148,126 @@ public:
         shaders.clear();
     }
 
-    static SDL_GPUGraphicsPipeline* GetPipeline(int id)
-    {
-        return pipelines.at(id - 1);
-    }
-
 };
 
-std::vector<Resource::Shader> Resource::shaders;
-std::vector<SDL_GPUGraphicsPipeline*> Resource::pipelines;
+std::vector<Resource::TextureFile> Resource::textures;
+std::vector<Resource::ShaderFile> Resource::shaders;
+std::vector<Resource::PipelineFile> Resource::pipelines;
+
+
+
 static SDL_GPUBuffer* vertexBuffer = nullptr;
 static SDL_GPUBuffer* indexBuffer = nullptr;
 
 
+// 1つのaiMesh（サブメッシュ）を抽出する関数
+MeshData processMesh(aiMesh* mesh, const aiScene* scene) {
+    MeshData result;
+
+    // 1. 頂点データの読み込み
+    for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
+        Vertex vertex;
+
+        // 位置
+        vertex.position[0] = mesh->mVertices[i].x;
+        vertex.position[1] = mesh->mVertices[i].y;
+        vertex.position[2] = mesh->mVertices[i].z;
+
+        // 法線 (aiProcess_GenNormals などを指定していれば入っている)
+        if (mesh->HasNormals()) {
+            vertex.normal[0] = mesh->mNormals[i].x;
+            vertex.normal[1] = mesh->mNormals[i].y;
+            vertex.normal[2] = mesh->mNormals[i].z;
+        } else {
+            vertex.normal[0] = vertex.normal[1] = vertex.normal[2] = 0.0f;
+        }
+
+        // UV座標 (第1セットのみ取得)
+        if (mesh->mTextureCoords[0]) {
+            vertex.texcoord[0] = mesh->mTextureCoords[0][i].x;
+            vertex.texcoord[1] = mesh->mTextureCoords[0][i].y;
+        } else {
+            vertex.texcoord[0] = vertex.texcoord[1] = 0.0f;
+        }
+
+        result.vertices.push_back(vertex);
+    }
+
+    // 2. インデックスデータの読み込み (aiProcess_Triangulateを指定しているためすべて三角形)
+    for (unsigned int i = 0; i < mesh->mNumFaces; i++) {
+        aiFace face = mesh->mFaces[i];
+        for (unsigned int j = 0; j < face.mNumIndices; j++) {
+            result.indices.push_back(face.mIndices[j]);
+        }
+    }
+
+    return result;
+}
+
+// ノードを再帰的に走査する関数
+void processNode(aiNode* node,const aiScene* scene,std::vector<MeshData>& outMeshes) 
+{
+    // 現在のノードに紐づくメッシュを処理
+    for (unsigned int i = 0; i < node->mNumMeshes; i++) {
+        aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
+        outMeshes.push_back(processMesh(mesh, scene));
+    }
+
+    // 子ノードを再帰的に巡回
+    for (unsigned int i = 0; i < node->mNumChildren; i++) {
+        processNode(node->mChildren[i], scene, outMeshes);
+    }
+}
+
+// モデルロードのメイン関数
+bool loadGLTF(const std::string& path,std::vector<MeshData>& outMeshes) 
+{
+    Assimp::Importer importer;
+
+    // ロードオプション (フラグ) の指定
+    unsigned int flags = 
+        aiProcess_Triangulate |           // ポリゴンをすべて三角形に変換
+        aiProcess_GenNormals |             // 法線がない場合、自動生成
+        aiProcess_CalcTangentSpace |       // 接線（Tangent/Bitangent）を計算
+        aiProcess_FlipUVs;                 // 画像の上下反転（必要に応じて）
+
+    const aiScene* scene = importer.ReadFile(path, flags);
+
+    // エラーチェック
+    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
+        std::cerr << "Assimp Error: " << importer.GetErrorString() << std::endl;
+        return false;
+    }
+
+    // ルートノードから処理を開始
+    processNode(scene->mRootNode,scene,outMeshes);
+
+    return true;
+}
 
 
-SDL_GPUTexture* LoadTextureToGPU(const char* filePath)
+
+TextureHandle LoadTexture(const char* filePath)
 {
     // 1. 画像ファイルをCPUメモリ(Surface)にロード
     SDL_Surface* surface = IMG_Load(filePath);
     if (!surface) 
     {
         SDL_Log("画像のロードに失敗: %s", SDL_GetError());
-        return NULL;
+        SDL_Quit();
     }
 
     // RGBA8888フォーマットに変換（GPUで扱いやすくするため）
     SDL_Surface* convertedSurface = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_RGBA32);
-   // SDL_Surface* convertedSurface = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_RGBA8888);
+    // SDL_Surface* convertedSurface = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_RGBA8888);
     SDL_DestroySurface(surface); // 元のSurfaceは不要なので解放
 
-    if (!convertedSurface) {
+    if (!convertedSurface) 
+    {
         SDL_Log("Surface変換に失敗: %s", SDL_GetError());
-        return NULL;
+        SDL_Quit();
     }
-    
-    SDL_Log("画像のロードに成功: %d",(SDL_PixelFormat)convertedSurface->format);
+
 
     //SDL_Log("画像のロードに成功: %s (幅: %d, 高さ: %d)", filePath, convertedSurface->w, convertedSurface->h);
 
@@ -133,6 +281,7 @@ SDL_GPUTexture* LoadTextureToGPU(const char* filePath)
         .layer_count_or_depth = 1,
         .num_levels = 1
     };
+
     SDL_GPUTexture* gpuTexture = SDL_CreateGPUTexture(device, &textureInfo);
 
     // 3. CPUからGPUへデータを転送するためのバッファを作成
@@ -172,9 +321,11 @@ SDL_GPUTexture* LoadTextureToGPU(const char* filePath)
     // 5. 後片付け（CPU側メモリと転送バッファの解放）
     SDL_DestroySurface(convertedSurface);
     SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+    
 
+    TextureHandle t = { Resource::SetTextureFile(gpuTexture,filePath,convertedSurface->w,convertedSurface->h,4) };
 
-    return gpuTexture; // これをシェーダーバインド時に使う
+    return t;
 }
 
 
@@ -209,8 +360,6 @@ SDL_GPUSampler* CreateGpuSampler()
 
 void InitSprite()
 {
-    texture = LoadTextureToGPU("../assets/textures/tank.png");
-    gpuSampler = CreateGpuSampler();
 
     typedef struct Vertex 
     {
@@ -247,7 +396,6 @@ void InitSprite()
         SDL_zero(transfer); 
         transfer.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
         transfer.size = sizeof(spriteIndices);
-
 
         SDL_GPUTransferBuffer* indexTransferBuffer = SDL_CreateGPUTransferBuffer(device, &transfer);
 
@@ -325,22 +473,20 @@ void InitSprite()
 }
 
 
+
+
 // eulerAngles is degrees
 glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale)
 {
     glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
-
-
     model = glm::rotate(model,glm::radians(eulerAngle),glm::vec3(0.0f, 0.0f, 1.0f));
-
-
     model = glm::scale(model,scale);
 
     return model;
 }
 
 
-void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeline)
+void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline)
 {
     
     SDL_GPUCommandBuffer* cmd_buffer = SDL_AcquireGPUCommandBuffer(device);
@@ -373,7 +519,7 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
 
 
         SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd_buffer,&color_target_info,1,NULL);
-        SDL_BindGPUGraphicsPipeline(render_pass,Resource::GetPipeline(pipeline));
+        SDL_BindGPUGraphicsPipeline(render_pass,Resource::GetPipeline(pipeline).program);
 
        
         for(const auto& data : renderDatas)
@@ -392,28 +538,16 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
             // vertex uniform data
             SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
            
-
-
-            // fragment uniform data
-            
             // texture
+            /*
             SDL_GPUTextureSamplerBinding textureBinding = { };
             textureBinding.texture = texture;
             textureBinding.sampler = gpuSampler;
             SDL_BindGPUFragmentSamplers(render_pass,0,&textureBinding,1);
-            
-            struct UVUniform
-            {
-                glm::vec2 start;
-                glm::vec2 end;
-            };
+            */
 
-            UVUniform uvUniform;
-            uvUniform.start = glm::vec2(0.0f, 0.0f);
-            uvUniform.end = glm::vec2(1.0f, 1.0f);
-
-            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&uvUniform,sizeof(UVUniform));
-
+            glm::vec4 color = glm::vec4(1.0f,0.0f,0.0f,1.0f); 
+            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&color,sizeof(color)); //color
 
             SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
             //SDL_DrawGPUPrimitives(render_pass,4, 1, 0, 0); 
@@ -431,7 +565,7 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
 
 // SDL_GPUVertexAttribute attribute_desc[1];
 // SDL_GPUVertexBufferDescription buffer_desc[1];
-int GenPipeline(ShaderFile vertex,ShaderFile fragment)
+PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment)
 {
     // ★修正点1: 属性（位置とUV）が2つあるので、配列のサイズを [2] に増やします
     SDL_GPUVertexAttribute attribute_desc[2]; 
@@ -463,8 +597,8 @@ int GenPipeline(ShaderFile vertex,ShaderFile fragment)
     SDL_GPUGraphicsPipelineCreateInfo pipeline_info;
     SDL_zero(pipeline_info);
     
-    pipeline_info.vertex_shader = Resource::GetShader(vertex.id);
-    pipeline_info.fragment_shader = Resource::GetShader(fragment.id);
+    pipeline_info.vertex_shader = Resource::GetShader(vertex).program;
+    pipeline_info.fragment_shader = Resource::GetShader(fragment).program;
 
     SDL_GPUColorTargetDescription color_target_desc;
     SDL_zero(color_target_desc);
@@ -481,10 +615,10 @@ int GenPipeline(ShaderFile vertex,ShaderFile fragment)
 
     SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device, &pipeline_info);
 
-    return Resource::SetPipeline(pipeline);
+    PipelineHandle p = PipelineHandle{Resource::SetPipelineFile(pipeline)};
+    return p;
 }
 
-//@function.outer
 void Init(glm::ivec2 windowSize,const char* windowTitle)
 {
 
@@ -534,7 +668,7 @@ void Init(glm::ivec2 windowSize,const char* windowTitle)
 }
 
 
-ShaderFile LoadShader(ShaderInfo &info)
+ShaderHandle LoadShader(ShaderInfo &info)
 {
     size_t size;
     char* source = nullptr;
@@ -619,8 +753,9 @@ ShaderFile LoadShader(ShaderInfo &info)
         SDL_Quit();
     }
     
-    int id = Resource::SetShader(info.path,info.stage,shader);
-    return ShaderFile{info.path.c_str(),info.stage,id};
+    uint32_t id = Resource::SetShaderFile(shader,info.path,info.stage);
+    
+    return ShaderHandle{id,info.path,info.stage};
 }
 
 //閉じるべきか？
@@ -642,7 +777,7 @@ bool ShouldClose()
 
 void Close()
 {
-    Resource::DeleteShader();
+    Resource::FreeShader();
     SDL_ReleaseWindowFromGPUDevice(device,window);
     SDL_DestroyGPUDevice(device);
     SDL_DestroyWindow(window);
