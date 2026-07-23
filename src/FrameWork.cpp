@@ -48,9 +48,13 @@ class Resource
 public:
     
 
-    static uint32_t SetTextureFile(SDL_GPUTexture* texture,const std::string& path,int width,int height,int channels)
+    static uint32_t SetTextureFile(SDL_GPUTexture* texture,SDL_GPUSampler* sampler,const std::string& path,int width,int height,int channels)
     {
-        TextureFile textureFile = {texture,path,width,height,channels};
+        SDL_GPUTextureSamplerBinding bind = { };
+        bind.texture = texture;
+        bind.sampler = sampler;
+
+        TextureFile textureFile = {bind,path,width,height,channels};
         textures.push_back(textureFile);
 
         return textures.size();
@@ -76,8 +80,7 @@ public:
     
     struct TextureFile
     {
-
-        SDL_GPUTexture* const program;
+        SDL_GPUTextureSamplerBinding textureBind = { };
         const std::string path;
         const int width;
         const int height;
@@ -246,6 +249,34 @@ bool loadGLTF(const std::string& path,std::vector<MeshData>& outMeshes)
 }
 
 
+SDL_GPUSampler* CreateSampler()
+{
+    SDL_GPUSamplerCreateInfo samplerInfo = {
+        // 1. フィルタリング設定（拡大・縮小時の補間）
+        .min_filter = SDL_GPU_FILTER_NEAREST, // 縮小時：滑らかに補間（バイリニア）
+        .mag_filter = SDL_GPU_FILTER_NEAREST, // 拡大時：滑らかに補間（バイリニア）
+        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR, // ミップマップの補間
+
+        // 2. アドレスモード（UV座標が 0.0~1.0 を超えた時の挙動）
+        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 横方向：端の色を伸ばす
+        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 縦方向：端の色を伸ばす
+        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+
+        // 3. その他（必要に応じて）
+        .mip_lod_bias = 0.0f,
+        .max_anisotropy = 1.0f,
+        .enable_anisotropy = false,
+        .enable_compare = false
+    };
+
+    SDL_GPUSampler* sampler = SDL_CreateGPUSampler(device, &samplerInfo);
+    if (!sampler) {
+        SDL_Log("サンプラーの作成に失敗: %s", SDL_GetError());
+    }
+
+    return sampler;
+}
+
 
 TextureHandle LoadTexture(const char* filePath)
 {
@@ -323,39 +354,11 @@ TextureHandle LoadTexture(const char* filePath)
     SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
     
 
-    TextureHandle t = { Resource::SetTextureFile(gpuTexture,filePath,convertedSurface->w,convertedSurface->h,4) };
+    TextureHandle t = { Resource::SetTextureFile(gpuTexture,CreateSampler(),filePath,convertedSurface->w,convertedSurface->h,4),convertedSurface->w,convertedSurface->h,4 };
 
     return t;
 }
 
-
-SDL_GPUSampler* CreateGpuSampler()
-{
-    SDL_GPUSamplerCreateInfo samplerInfo = {
-        // 1. フィルタリング設定（拡大・縮小時の補間）
-        .min_filter = SDL_GPU_FILTER_NEAREST, // 縮小時：滑らかに補間（バイリニア）
-        .mag_filter = SDL_GPU_FILTER_NEAREST, // 拡大時：滑らかに補間（バイリニア）
-        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR, // ミップマップの補間
-
-        // 2. アドレスモード（UV座標が 0.0~1.0 を超えた時の挙動）
-        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 横方向：端の色を伸ばす
-        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, // 縦方向：端の色を伸ばす
-        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-
-        // 3. その他（必要に応じて）
-        .mip_lod_bias = 0.0f,
-        .max_anisotropy = 1.0f,
-        .enable_anisotropy = false,
-        .enable_compare = false
-    };
-
-    SDL_GPUSampler* sampler = SDL_CreateGPUSampler(device, &samplerInfo);
-    if (!sampler) {
-        SDL_Log("サンプラーの作成に失敗: %s", SDL_GetError());
-    }
-
-    return sampler;
-}
 
 
 void InitSprite()
@@ -538,16 +541,22 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
             // vertex uniform data
             SDL_PushGPUVertexUniformData(cmd_buffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
            
-            // texture
-            /*
-            SDL_GPUTextureSamplerBinding textureBinding = { };
-            textureBinding.texture = texture;
-            textureBinding.sampler = gpuSampler;
-            SDL_BindGPUFragmentSamplers(render_pass,0,&textureBinding,1);
-            */
+            int i = 0;
+            for(const auto& textureHandle : data.textureBinds)
+            {
+                const auto& textureFile = Resource::GetTexture(textureHandle);
+                SDL_GPUTextureSamplerBinding textureBinding = textureFile.textureBind;
+                SDL_BindGPUFragmentSamplers(render_pass,i,&textureBinding,i + 1); //0から順に１個バインドする
+            }
 
-            glm::vec4 color = glm::vec4(1.0f,0.0f,0.0f,1.0f); 
-            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&color,sizeof(color)); //color
+            struct UVOffset
+            {
+                glm::vec2 start = glm::vec2(0.0f,0.0f);
+                glm::vec2 end = glm::vec2(1.0f,1.0f);
+            };
+
+            UVOffset uvOffset;
+            SDL_PushGPUFragmentUniformData(cmd_buffer,0,&uvOffset,sizeof(UVOffset)); //color
 
             SDL_DrawGPUIndexedPrimitives(render_pass,6,1,0,0,0);
             //SDL_DrawGPUPrimitives(render_pass,4, 1, 0, 0); 

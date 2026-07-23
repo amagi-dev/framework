@@ -124,7 +124,8 @@ struct PipelineHandle
 
 struct RenderData
 {
-    TextureHandle texture;
+    std::vector<TextureHandle> textureBinds;
+
 
     struct Matrix
     {
@@ -158,8 +159,10 @@ struct MeshData {
 bool loadGLTF(const std::string& path,std::vector<MeshData>& outMeshes);
 
 void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline);
+
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
 ShaderHandle LoadShader(ShaderInfo &info);
+TextureHandle LoadTexture(const char* filePath);
 
 Mesh LoadMesh(const std::string& path);
 bool ShouldClose();

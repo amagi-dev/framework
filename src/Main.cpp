@@ -15,13 +15,14 @@ int main()
 
     info = {};
     info.stage = ShaderInfo::Stage::Fragment;
-    info.path = "../assets/shaders/2d/monochromatic.hlsl";
-    //info.path = "../assets/shaders/2d/texture.hlsl";
+    //info.path = "../assets/shaders/2d/monochromatic.hlsl";
+    info.path = "../assets/shaders/2d/texture.hlsl";
+
     ShaderHandle shaderFragment = LoadShader(info);
 
     PipelineHandle pipeline = CreatePipeline(shaderVertex,shaderFragment);
-   
-//    SDL_Log("%d",(int)meshes.at(0).vertices.size());
+    
+    TextureHandle texture = LoadTexture("../assets/textures/tank.png");
 
 
     Camera camera;
@@ -30,11 +31,12 @@ int main()
     camera.target = glm::vec3(0,0,1);
 
 
-
+    
 
     std::vector<RenderData> render;
     RenderData data = {};
-
+    
+    data.textureBinds.push_back(texture);
     data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),45,glm::vec3(1,1,1));    // Perspective
     data.matrix.cameraMatrix = camera.GetCameraMatrix();
 
