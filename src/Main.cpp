@@ -4,7 +4,7 @@
 
 int main()
 {
-    Init(glm::ivec2(2560,1440),"SDL3 Test");
+    Init(glm::ivec2(1920 * 2,1080 * 2),"SDL3 Test");
     
     ShaderInfo info;
     
@@ -13,7 +13,7 @@ int main()
     info.storageBufferCount = 0;
     info.uniformBufferCount = 1; 
     info.stage = ShaderInfo::Stage::Vertex;
-    info.path = "../assets/2d/vertex_uv.glsl";
+    info.path = "../assets/shaders/2d/vertex_uv.hlsl";
     //info.path = "../assets/2d/vertex.hlsl";
     ShaderFile shaderVertex = LoadShader(info);
 
@@ -22,7 +22,7 @@ int main()
     info.storageBufferCount = 0;
     info.uniformBufferCount = 0; 
     info.stage = ShaderInfo::Stage::Fragment;
-    info.path = "../assets/2d/texture.glsl";
+    info.path = "../assets/shaders/2d/texture.hlsl";
     //info.path = "../assets/2d/fragment.hlsl";
 
     ShaderFile shaderFragment = LoadShader(info);
@@ -39,8 +39,6 @@ int main()
     RenderData data = {};
     
     data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),45,glm::vec3(1,1,1));    // Perspective
-                                                                                       //
-    // data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,10),45,glm::vec3(1,1,1));      // Orthographic
     
     data.matrix.cameraMatrix = camera.GetViewMatrix();
 

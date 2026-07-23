@@ -5,6 +5,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3_image/SDL_image.h>
 
+
 #include <SDL3_shadercross/SDL_shadercross.h>
 //#include <assimp/Importer.hpp>
 //#include <assimp/scene.h>
@@ -208,7 +209,7 @@ SDL_GPUSampler* CreateGpuSampler()
 
 void InitSprite()
 {
-    texture = LoadTextureToGPU("../assets/tank.png");
+    texture = LoadTextureToGPU("../assets/textures/tank.png");
     gpuSampler = CreateGpuSampler();
 
     typedef struct Vertex 
@@ -401,7 +402,6 @@ void RegisterCommandBuffer(const std::vector<RenderData> &renderDatas,int pipeli
             textureBinding.sampler = gpuSampler;
             SDL_BindGPUFragmentSamplers(render_pass,0,&textureBinding,1);
             
-            
             struct UVUniform
             {
                 glm::vec2 start;
@@ -484,6 +484,7 @@ int GenPipeline(ShaderFile vertex,ShaderFile fragment)
     return Resource::SetPipeline(pipeline);
 }
 
+//@function.outer
 void Init(glm::ivec2 windowSize,const char* windowTitle)
 {
 
