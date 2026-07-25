@@ -1,12 +1,14 @@
 struct VS_INPUT
 {
     float3 pos : SV_Position;
+    float3 normal : NORMAL;
     float2 uv : TEXCOORD0;
 };
 
 struct VS_OUTPUT
 {
     float4 pos : SV_Position;
+    float3 normal : NORMAL;
     float2 uv : TEXCOORD0;
 };
 

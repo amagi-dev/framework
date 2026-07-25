@@ -97,7 +97,6 @@ struct VertexAttributeDesc
 struct CommandBuffer
 {
     int vertexBuffer;
-
 };
 
 struct TextureHandle
@@ -107,7 +106,6 @@ struct TextureHandle
     const int height;
     const int channel;
 };
-
 
 struct ShaderHandle
 {
@@ -119,13 +117,17 @@ struct ShaderHandle
 struct PipelineHandle
 {
     uint32_t id;
-
 };
+
+struct ModelHandle
+{
+    uint32_t id;
+};
+
 
 struct RenderData
 {
     std::vector<TextureHandle> textureBinds;
-
 
     struct Matrix
     {
@@ -134,14 +136,8 @@ struct RenderData
     };
 
     Matrix matrix;
-};
 
-struct Mesh
-{
-public:
-
-    const uint32_t id;
-private:
+    ModelHandle modelHandle;
 };
 
 
@@ -151,9 +147,14 @@ struct Vertex {
     float normal[3];
     float texcoord[2];
 };
-struct MeshData {
+
+struct MeshData 
+{
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices;
+
+    SDL_GPUBuffer* vertexBuffer = nullptr; 
+    SDL_GPUBuffer* indexBuffer = nullptr;
 };
 
 bool loadGLTF(const std::string& path,std::vector<MeshData>& outMeshes);
@@ -163,6 +164,6 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
 ShaderHandle LoadShader(ShaderInfo &info);
 TextureHandle LoadTexture(const char* filePath);
-
-Mesh LoadMesh(const std::string& path);
+ModelHandle LoadModel(const std::string& path);
+bool UploadModel(ModelHandle modelHandle);
 bool ShouldClose();

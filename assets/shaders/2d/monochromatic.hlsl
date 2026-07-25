@@ -9,10 +9,11 @@
 struct PS_Input
 {
     float4 pos : SV_Position;
+    float3 normal : NORMAL;
     float2 uv  : TEXCOORD0;
 };
 
-cbuffer Uniform : register(b0, space3)
+cbuffer Uniform : register(b0,space3)
 {
     float4 color;
 };
