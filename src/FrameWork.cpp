@@ -189,51 +189,91 @@ std::vector<Resource::ModelFile> Resource::models;
 
 
 
-//static SDL_GPUBuffer* vertexBuffer = nullptr;
-//static SDL_GPUBuffer* indexBuffer = nullptr;
 
+void LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene) 
+{
+    // 拡散反射/ベースカラーテクスチャの数を取得
+    unsigned int textureCount = material->GetTextureCount(aiTextureType_DIFFUSE);
+    
+    textureCount = material->GetTextureCount(aiTextureType_BASE_COLOR);
+    SDL_Log("Base color texture count: %d",textureCount);
+    // ※ PBR（Physically Based Rendering）マテリアルの場合は aiTextureType_BASE_COLOR も確認
+    if (textureCount == 0) 
+    {
+        SDL_Log("Base color texture count: %d",textureCount);
+    }
+    
+    for(unsigned int i = 0; i < textureCount; i++) 
+    {
+        aiString str;
+        if (material->GetTexture(aiTextureType_BASE_COLOR,i,&str) == AI_SUCCESS) 
+        {
+            std::string path = str.C_Str();
 
+            auto* embeddedTexture = scene->GetEmbeddedTexture(path.c_str());
 
-// 1つのaiMesh（サブメッシュ）を抽出する関数
+            if(embeddedTexture)
+            {
+                SDL_Log("Embedded texture found: %s",path.c_str());
+            }
+            else 
+            {
+                std::cout << "-> 外部ファイル参照です: " << str.C_Str() << std::endl;
+            }
+        }
+    }
+}
+
+// Vertex
 MeshData ProcessMesh(aiMesh* mesh, const aiScene* scene) 
 {
     MeshData result;
-
-    // 1. 頂点データの読み込み
-    for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
+    
+    // Vertices
+    for(unsigned int i = 0; i < mesh->mNumVertices; i++) 
+    {
         Vertex vertex;
 
-        // 位置
+        // Positions
         vertex.position[0] = mesh->mVertices[i].x;
         vertex.position[1] = mesh->mVertices[i].y;
         vertex.position[2] = mesh->mVertices[i].z;
-
-        // 法線 (aiProcess_GenNormals などを指定していれば入っている)
-        if (mesh->HasNormals()) {
+        
+        // Normals
+        if(mesh->HasNormals()) 
+        {
             vertex.normal[0] = mesh->mNormals[i].x;
             vertex.normal[1] = mesh->mNormals[i].y;
             vertex.normal[2] = mesh->mNormals[i].z;
-        } else {
-            vertex.normal[0] = vertex.normal[1] = vertex.normal[2] = 0.0f;
+        } 
+        else 
+        {
+            vertex.normal[0] = 1.0f;
+            vertex.normal[1] = 0.0f;
+            vertex.normal[2] = 0.0f;
         }
 
-        // UV座標 (第1セットのみ取得)
-        if (mesh->mTextureCoords[0]) {
+        // UVs
+        if(mesh->mTextureCoords[0]) 
+        {
             vertex.texcoord[0] = mesh->mTextureCoords[0][i].x;
             vertex.texcoord[1] = mesh->mTextureCoords[0][i].y;
-        } else {
-            vertex.texcoord[0] = vertex.texcoord[1] = 0.0f;
+        }
+        else 
+        {
+            vertex.texcoord[0] = 1.0f;
+            vertex.texcoord[1] = 0.0f;
         }
 
         result.vertices.push_back(vertex);
     }
 
-    // 2. インデックスデータの読み込み (aiProcess_Triangulateを指定しているためすべて三角形)
-    for (unsigned int i = 0; i < mesh->mNumFaces; i++) 
+    // Indices
+    for(unsigned int i = 0; i < mesh->mNumFaces; i++) 
     {
         aiFace face = mesh->mFaces[i];
         
-        for (unsigned int j = 0; j < face.mNumIndices; j++) 
+        for(unsigned int j = 0; j < face.mNumIndices; j++) 
         {
             result.indices.push_back(face.mIndices[j]);
         }
@@ -242,52 +282,63 @@ MeshData ProcessMesh(aiMesh* mesh, const aiScene* scene)
     return result;
 }
 
-// ノードを再帰的に走査する関数
-void ProcessNode(aiNode* node,const aiScene* scene,std::vector<MeshData>& outMeshes) 
+// Mesh
+void LoadMeshFromNode(aiNode* node,const aiScene* scene,std::vector<MeshData>& outMeshes) 
 {
-    // 現在のノードに紐づくメッシュを処理
-    for (unsigned int i = 0; i < node->mNumMeshes; i++) 
+    SDL_Log("node->mNumMeshes: %d",node->mNumMeshes);
+    SDL_Log("node->mNumChildren: %d",node->mNumChildren);
+
+    for(unsigned int i = 0; i < node->mNumMeshes; i++) 
     {
         aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
         outMeshes.push_back(ProcessMesh(mesh,scene));
     }
 
-    // 子ノードを再帰的に巡回
-    for (unsigned int i = 0; i < node->mNumChildren; i++) 
+    for(unsigned int i = 0; i < node->mNumChildren; i++) 
     {
-        ProcessNode(node->mChildren[i],scene,outMeshes);
+        LoadMeshFromNode(node->mChildren[i],scene,outMeshes);
     }
 }
 
 ModelHandle LoadModel(const std::string& path)
 {
-
     Assimp::Importer importer;
+    std::vector<MeshData> outMeshes;
 
     // ロードオプション (フラグ) の指定
     unsigned int flags = 
-        aiProcess_Triangulate |           // ポリゴンをすべて三角形に変換
-        aiProcess_GenNormals |             // 法線がない場合、自動生成
-        aiProcess_CalcTangentSpace |       // 接線（Tangent/Bitangent）を計算
-        aiProcess_FlipUVs;                 // 画像の上下反転（必要に応じて）
+    aiProcess_Triangulate |             // ポリゴンをすべて三角形に変換
+    aiProcess_GenNormals |              // 法線がない場合、自動生成
+    aiProcess_CalcTangentSpace |        // 接線（Tangent/Bitangent）を計算
+    aiProcess_FlipUVs;                  // 画像の上下反転（必要に応じて）
 
     const aiScene* scene = importer.ReadFile(path,flags);
-
-    // エラーチェック
+    
+    // Error check
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) 
     {
-        std::cerr << "Assimp Error: " << importer.GetErrorString() << std::endl;
+        SDL_Log("Assimp error:  %s",importer.GetErrorString());
         SDL_Quit();
     }
 
+    LoadMeshFromNode(scene->mRootNode,scene,outMeshes);
     
-    // ルートノードから処理を開始
-    std::vector<MeshData> outMeshes;
-    ProcessNode(scene->mRootNode,scene,outMeshes);
+    // Material
+    for(unsigned int i = 0; i < scene->mNumMeshes; i++) 
+    {
+        aiMesh* mesh = scene->mMeshes[i];
+        unsigned int materialIndex = mesh->mMaterialIndex;
 
+        if (materialIndex < scene->mNumMaterials) 
+        {
+            aiMaterial* material = scene->mMaterials[materialIndex];
+            LoadTextureFromMaterial(material,scene);
+        }
+    }
+
+    SDL_Log("Model index conut: %u",(uint)outMeshes.at(0).indices.size());
+    
     uint32_t id = Resource::SetModelFile(path,outMeshes);
-    SDL_Log("Loaded model: %u",(uint)outMeshes.at(0).indices.size());
-
     return ModelHandle{ id };
 }
 
@@ -421,7 +472,7 @@ void UploadVertex(ModelHandle modelHandle)
             // 2. インデックスバッファの作成
             SDL_GPUBufferCreateInfo bufferInfo = { };
 
-            bufferInfo.size = sizeof(mesh.indices.at(0)) * mesh.indices.size(); // 2バイト × インデックス数
+            bufferInfo.size = sizeof(mesh.indices.at(0)) * mesh.indices.size();
             bufferInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;
 
             mesh.indexBuffer = SDL_CreateGPUBuffer(device,&bufferInfo);
@@ -513,7 +564,7 @@ void UploadVertex(ModelHandle modelHandle)
         }
 
         SDL_Log("Uploading mesh with %zu vertices and %zu indices",mesh.vertices.size(),mesh.indices.size());
-        
+        mesh.drawIndexCount = mesh.indices.size();
         mesh.indices.clear();
         mesh.vertices.clear();
     }
@@ -542,124 +593,6 @@ bool UploadModel(ModelHandle modelHandle)
 
     return true;
 }
-
-/*
-void InitSprite()
-{
-
-    typedef struct Vertex 
-    {
-        float x,y,z;
-        float u,v;
-    } Vertex;
-
-    Vertex spriteVertices[4] = {
-    //   【位置座標: X, Y, Z】      【UV座標: U, V】
-    { -0.5f,  0.5f, 0.0f,     0.0f, 0.0f }, // 0: 左上 (テクスチャの左上)
-    {  0.5f,  0.5f, 0.0f,     1.0f, 0.0f }, // 1: 右上 (テクスチャの右上)
-    { -0.5f, -0.5f, 0.0f,     0.0f, 1.0f }, // 2: 左下 (テクスチャの左下)
-    {  0.5f, -0.5f, 0.0f,     1.0f, 1.0f }  // 3: 右下 (テクスチャの右下)
-                                            //
-    };
-
-    // 四角形を2つの三角形（左上・右上・左下 と 左下・右上・右下）に分ける指示書
-    Uint16 spriteIndices[6] = {
-    0, 1, 2,  // 1つ目の三角形（左上 -> 右上 -> 左下）
-    1, 3, 2   // 2つ目の三角形（左下 -> 右上 -> 右下）
-    };
-
- 
-    {
-        // 2. インデックスバッファの作成
-        SDL_GPUBufferCreateInfo indexStorageInfo = {};
-
-        indexStorageInfo.size = sizeof(spriteIndices);           // 2バイト × 6 = 12バイト
-        indexStorageInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;        // ★インデックスバッファ用として指定
-
-        indexBuffer = SDL_CreateGPUBuffer(device, &indexStorageInfo);
-
-        SDL_GPUTransferBufferCreateInfo transfer;
-        SDL_zero(transfer); 
-        transfer.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-        transfer.size = sizeof(spriteIndices);
-
-        SDL_GPUTransferBuffer* indexTransferBuffer = SDL_CreateGPUTransferBuffer(device, &transfer);
-
-        // データを転送バッファにマップしてコピー
-        void* indexDataPtr = SDL_MapGPUTransferBuffer(device, indexTransferBuffer, false);
-        SDL_memcpy(indexDataPtr, spriteIndices, sizeof(spriteIndices));
-        SDL_UnmapGPUTransferBuffer(device, indexTransferBuffer);
-
-        // コマンドバッファを介してアップロードを実行
-        SDL_GPUCommandBuffer* uploadCmdBuf = SDL_AcquireGPUCommandBuffer(device);
-        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(uploadCmdBuf);
-
-        SDL_GPUTransferBufferLocation location = {};
-        location.transfer_buffer = indexTransferBuffer;
-        location.offset = 0;
-
-        SDL_GPUBufferRegion indexCopyDescription = { };
-        indexCopyDescription.size = sizeof(spriteIndices);
-        indexCopyDescription.offset = 0;
-        indexCopyDescription.buffer = indexBuffer;
-
-        SDL_UploadToGPUBuffer(copyPass,&location,&indexCopyDescription,false);
-
-        SDL_EndGPUCopyPass(copyPass);
-        SDL_SubmitGPUCommandBuffer(uploadCmdBuf);
-
-        // 不要になった転送バッファは解放してOK
-        SDL_ReleaseGPUTransferBuffer(device, indexTransferBuffer);
-    } 
-
-    //頂点
-    {
-        //upload vertex data to GPU buffer
-        SDL_GPUBufferCreateInfo buffer_info;
-        SDL_zero(buffer_info);
-
-        buffer_info.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-        buffer_info.size = sizeof(spriteVertices);
-
-        vertexBuffer = SDL_CreateGPUBuffer(device,&buffer_info);
-
-        SDL_GPUTransferBufferCreateInfo transfer_info;
-        SDL_zero(transfer_info);
-        
-        transfer_info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-        transfer_info.size = sizeof(spriteVertices);
-
-        SDL_GPUTransferBuffer* transfer_buffer = SDL_CreateGPUTransferBuffer(device,&transfer_info);
-        void* data_ptr = SDL_MapGPUTransferBuffer(device,transfer_buffer,false);
-
-        SDL_memcpy(data_ptr,spriteVertices,sizeof(spriteVertices));
-        SDL_UnmapGPUTransferBuffer(device,transfer_buffer);
-        SDL_GPUCommandBuffer* upload_cmd = SDL_AcquireGPUCommandBuffer(device);
-        SDL_GPUCopyPass* copy_pass = SDL_BeginGPUCopyPass(upload_cmd);
-
-        SDL_GPUTransferBufferLocation src_location = {};
-        src_location.transfer_buffer = transfer_buffer;
-        src_location.offset = 0;
-
-        SDL_GPUBufferRegion dst_region = {};
-        dst_region.buffer = vertexBuffer;
-        dst_region.offset = 0;
-        dst_region.size = sizeof(spriteVertices);
-
-        SDL_UploadToGPUBuffer(copy_pass,&src_location,&dst_region,false);
-        SDL_EndGPUCopyPass(copy_pass);
-        if(SDL_SubmitGPUCommandBuffer(upload_cmd) == false) 
-        {
-            SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
-            SDL_Quit();
-        }
-
-        SDL_ReleaseGPUTransferBuffer(device,transfer_buffer);
-    }
-}
-*/
-
-
 
 // eulerAngles is degrees
 glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale)
@@ -708,6 +641,7 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
 
         for(const auto& data : renderDatas)
         {
+            unsigned int indexCount = Resource::GetModel(data.modelHandle)->meshes.at(0).drawIndexCount; // Use the first mesh's index count
 
     
           
@@ -755,7 +689,7 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
             }
 */
             //SDL_PushGPUFragmentUniformData(commandBuffer,0,&uvOffset,sizeof(UVOffset)); //color
-            SDL_DrawGPUIndexedPrimitives(renderPass,132,1,0,0,0);
+            SDL_DrawGPUIndexedPrimitives(renderPass,indexCount,1,0,0,0);
             //SDL_DrawGPUPrimitives(renderPass,4, 1, 0, 0); 
 
         }

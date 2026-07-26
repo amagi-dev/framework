@@ -45,3 +45,32 @@ SDL_PushGPUVertexUniformData(commandBuffer, 1, &objectData, sizeof(objectData));
 なぜ位置やカラーに TEXCOORD を使うのか？
 HLSL（特にDirectX 11以降やVulkan向けのコンパイル）では、
 頂点シェーダーの入力セマンティクスとして POSITION や COLOR を使うと、APIやシェーダーコンパイラのバージョンによって「仕様の制約」を受けることがあります。
+
+
+
+### Sprite vertex
+```.cpp
+
+    typedef struct Vertex 
+    {
+        float x,y,z;
+        float u,v;
+    } Vertex;
+
+    Vertex spriteVertices[4] = {
+    //   【位置座標: X, Y, Z】      【UV座標: U, V】
+    { -0.5f,  0.5f, 0.0f,     0.0f, 0.0f }, // 0: 左上 (テクスチャの左上)
+    {  0.5f,  0.5f, 0.0f,     1.0f, 0.0f }, // 1: 右上 (テクスチャの右上)
+    { -0.5f, -0.5f, 0.0f,     0.0f, 1.0f }, // 2: 左下 (テクスチャの左下)
+    {  0.5f, -0.5f, 0.0f,     1.0f, 1.0f }  // 3: 右下 (テクスチャの右下)
+                                            //
+    };
+
+    // 四角形を2つの三角形（左上・右上・左下 と 左下・右上・右下）に分ける指示書
+    Uint16 spriteIndices[6] = {
+    0, 1, 2,  // 1つ目の三角形（左上 -> 右上 -> 左下）
+    1, 3, 2   // 2つ目の三角形（左下 -> 右上 -> 右下）
+    };
+
+
+```

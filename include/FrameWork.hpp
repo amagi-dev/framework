@@ -152,7 +152,7 @@ struct MeshData
 {
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices;
-
+    unsigned int drawIndexCount = 0;
     SDL_GPUBuffer* vertexBuffer = nullptr; 
     SDL_GPUBuffer* indexBuffer = nullptr;
 };

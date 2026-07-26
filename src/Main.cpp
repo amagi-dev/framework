@@ -30,7 +30,8 @@ int main()
     camera.position = glm::vec3(0,0,-50);
     camera.target = glm::vec3(0,0,1);
 
-    ModelHandle modelHandle = LoadModel("../assets/models/test.glb");
+    ModelHandle modelHandle = LoadModel("../assets/models/a.gltf");
+    //ModelHandle modelHandle = LoadModel("../assets/models/test.glb");
     UploadModel(modelHandle);
 
     std::vector<RenderData> render;
