@@ -4,23 +4,26 @@
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3_image/SDL_image.h>
-
 #include <SDL3_shadercross/SDL_shadercross.h>
+
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
-#include <glm/ext/matrix_clip_space.hpp>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/ext/matrix_clip_space.hpp>
 
 #include <iostream>
+#include <filesystem>
 #include <vector>
 #include <system_error>
 
 #include "FrameWork.hpp"
+namespace fs = std::filesystem;
 
 static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
@@ -112,6 +115,8 @@ public:
         const std::string path;
         std::vector<MeshData> meshes;
         bool isUploaded = false; // push to GPU
+        std::vector<TextureHandle> textureHandles;
+
     };
 
     struct PipelineFile
@@ -187,22 +192,21 @@ std::vector<Resource::ShaderFile> Resource::shaders;
 std::vector<Resource::PipelineFile> Resource::pipelines;
 std::vector<Resource::ModelFile> Resource::models;
 
-
-
-
-void LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene) 
+std::vector<TextureHandle> LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene,const fs::path& filePath) 
 {
     // 拡散反射/ベースカラーテクスチャの数を取得
     unsigned int textureCount = material->GetTextureCount(aiTextureType_DIFFUSE);
     
     textureCount = material->GetTextureCount(aiTextureType_BASE_COLOR);
-    SDL_Log("Base color texture count: %d",textureCount);
-    // ※ PBR（Physically Based Rendering）マテリアルの場合は aiTextureType_BASE_COLOR も確認
+    //SDL_Log("Base color texture count: %d",textureCount);
+
     if (textureCount == 0) 
     {
         SDL_Log("Base color texture count: %d",textureCount);
     }
-    
+
+        
+    std::vector<TextureHandle> textures; 
     for(unsigned int i = 0; i < textureCount; i++) 
     {
         aiString str;
@@ -219,6 +223,18 @@ void LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene)
             else 
             {
                 std::cout << "-> 外部ファイル参照です: " << str.C_Str() << std::endl;
+                
+                fs::path texturePath = filePath.parent_path() / str.C_Str();
+
+                if(!fs::exists(texturePath)) 
+                {
+                    SDL_Log("Texture file does not exist: %s",texturePath.string().c_str());
+                    SDL_Quit();
+                }
+
+                //TextureHandle textureHandle = LoadTexture(texturePath.string().c_str());
+                return textures;
+
             }
         }
     }
@@ -283,20 +299,22 @@ MeshData ProcessMesh(aiMesh* mesh, const aiScene* scene)
 }
 
 // Mesh
-void LoadMeshFromNode(aiNode* node,const aiScene* scene,std::vector<MeshData>& outMeshes) 
+void LoadMeshFromNode(aiNode* node,const aiScene* scene,std::vector<MeshData>& outMeshes,const fs::path& filePath) 
 {
-    SDL_Log("node->mNumMeshes: %d",node->mNumMeshes);
-    SDL_Log("node->mNumChildren: %d",node->mNumChildren);
-
+    // SDL_Log("node->mNumMeshes: %d",node->mNumMeshes);
+    // SDL_Log("node->mNumChildren: %d",node->mNumChildren);
+    
     for(unsigned int i = 0; i < node->mNumMeshes; i++) 
     {
         aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
         outMeshes.push_back(ProcessMesh(mesh,scene));
     }
 
-    for(unsigned int i = 0; i < node->mNumChildren; i++) 
+    SDL_Log("node->mNumChildren: %s,%d",node->mName.C_Str(),node->mNumMeshes);
+
+    for(unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        LoadMeshFromNode(node->mChildren[i],scene,outMeshes);
+        LoadMeshFromNode(node->mChildren[i],scene,outMeshes,filePath);
     }
 }
 
@@ -321,9 +339,10 @@ ModelHandle LoadModel(const std::string& path)
         SDL_Quit();
     }
 
-    LoadMeshFromNode(scene->mRootNode,scene,outMeshes);
+    LoadMeshFromNode(scene->mRootNode,scene,outMeshes,path);
     
     // Material
+    std::vector<TextureHandle> textureHandles;
     for(unsigned int i = 0; i < scene->mNumMeshes; i++) 
     {
         aiMesh* mesh = scene->mMeshes[i];
@@ -332,11 +351,11 @@ ModelHandle LoadModel(const std::string& path)
         if (materialIndex < scene->mNumMaterials) 
         {
             aiMaterial* material = scene->mMaterials[materialIndex];
-            LoadTextureFromMaterial(material,scene);
+            LoadTextureFromMaterial(material,scene,path);
         }
     }
 
-    SDL_Log("Model index conut: %u",(uint)outMeshes.at(0).indices.size());
+    //SDL_Log("Model index conut: %u",(uint)outMeshes.at(0).indices.size());
     
     uint32_t id = Resource::SetModelFile(path,outMeshes);
     return ModelHandle{ id };
@@ -415,6 +434,7 @@ TextureHandle LoadTexture(const char* filePath)
         .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
         .size = imageSize
     };
+
     SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
 
     // 転送バッファのメモリ領域をマップ（書き込み可能化）して画像データをコピー
@@ -563,7 +583,8 @@ void UploadVertex(ModelHandle modelHandle)
             SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
         }
 
-        SDL_Log("Uploading mesh with %zu vertices and %zu indices",mesh.vertices.size(),mesh.indices.size());
+//        SDL_Log("Uploading mesh with %zu vertices and %zu indices",mesh.vertices.size(),mesh.indices.size());
+
         mesh.drawIndexCount = mesh.indices.size();
         mesh.indices.clear();
         mesh.vertices.clear();
@@ -587,7 +608,7 @@ bool UploadModel(ModelHandle modelHandle)
         return true;
     }
 
-    SDL_Log("Uploading model: %s",model->path.c_str());
+//    SDL_Log("Uploading model: %s",model->path.c_str());
 
     UploadVertex(modelHandle);
 
@@ -595,11 +616,27 @@ bool UploadModel(ModelHandle modelHandle)
 }
 
 // eulerAngles is degrees
-glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale)
+glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
 {
-    glm::mat4 model = glm::translate(glm::mat4(1.0f),position);
-    model = glm::rotate(model,glm::radians(eulerAngle),glm::vec3(0.0f,0.0f,1.0f));
-    model = glm::scale(model,scale);
+    glm::vec3 rad = glm::radians(anglesDegrees);
+
+    // 2. 各軸の個別のクォータニオンを作成
+    glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
+    glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
+    glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
+
+    glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
+
+    // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。 
+    rotation = qY * qX * qZ;    // Unity style
+
+
+    glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
+    glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
+    glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
+    
+    // model matrix = position * rotation * scale
+    glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
 
     return model;
 }
@@ -673,13 +710,11 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
             SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);    
            
             glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f); // White color
-
             SDL_PushGPUFragmentUniformData(commandBuffer,0,&color,sizeof(float) * 4); //worldviewprojection matrix
 
             // vertex uniform data
             SDL_PushGPUVertexUniformData(commandBuffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
-                                                                                            //
-/*
+           
             int i = 0;
             for(const auto& textureHandle : data.textureBinds)
             {
@@ -687,7 +722,6 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
                 SDL_GPUTextureSamplerBinding textureBinding = textureFile.textureBind;
                 SDL_BindGPUFragmentSamplers(renderPass,i,&textureBinding,i + 1); //0から順に１個バインドする
             }
-*/
             //SDL_PushGPUFragmentUniformData(commandBuffer,0,&uvOffset,sizeof(UVOffset)); //color
             SDL_DrawGPUIndexedPrimitives(renderPass,indexCount,1,0,0,0);
             //SDL_DrawGPUPrimitives(renderPass,4, 1, 0, 0); 

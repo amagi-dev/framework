@@ -8,7 +8,7 @@ HLSLにおける ConstantBuffer （または従来の cbuffer 構文）とは
 
 
 ### Shader Model 5.1 以降（DirectX 12 や Vulkan 向け）で導入された書き方です。
-```.HLSL
+```.hlsl
 struct MyData
 {
     float4x4 worldViewProj;
@@ -45,6 +45,24 @@ SDL_PushGPUVertexUniformData(commandBuffer, 1, &objectData, sizeof(objectData));
 なぜ位置やカラーに TEXCOORD を使うのか？
 HLSL（特にDirectX 11以降やVulkan向けのコンパイル）では、
 頂点シェーダーの入力セマンティクスとして POSITION や COLOR を使うと、APIやシェーダーコンパイラのバージョンによって「仕様の制約」を受けることがあります。
+
+
+### マテリアル情報
+- すべてのマテリアルをロード
+- すべてのメッシュをロード
+- メッシュごとに使ってるマテリアルを紐付ける
+
+
+### Assimp のついて
+
+#### aiNode
+
+
+#### mMeshes
+そのノードが持っているメッシュの番号リスト
+
+#### mChildren
+そのノードの子のノード aiNode型です
 
 
 

@@ -69,7 +69,7 @@ struct Camera
 
 
 
-glm::mat4 GetModelMatrix(const glm::vec3 position,const float eulerAngle,const glm::vec3 scale);
+glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 
 //Mesh
 struct MeshFile

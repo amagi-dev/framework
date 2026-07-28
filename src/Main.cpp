@@ -22,7 +22,7 @@ int main()
 
     PipelineHandle pipeline = CreatePipeline(shaderVertex,shaderFragment);
     
-    TextureHandle texture = LoadTexture("../assets/textures/tank.png");
+//    TextureHandle texture = LoadTexture("../assets/textures/tank.png");
 
 
     Camera camera;
@@ -30,15 +30,17 @@ int main()
     camera.position = glm::vec3(0,0,-50);
     camera.target = glm::vec3(0,0,1);
 
-    ModelHandle modelHandle = LoadModel("../assets/models/a.gltf");
-    //ModelHandle modelHandle = LoadModel("../assets/models/test.glb");
+//    ModelHandle modelHandle = LoadModel("../assets/models/block.glb");
+//    ModelHandle modelHandle = LoadModel("../assets/models/block.gltf");
+    ModelHandle modelHandle = LoadModel("../assets/models/test.gltf");
+    
     UploadModel(modelHandle);
 
     std::vector<RenderData> render;
     RenderData data = {};
     
 //    data.textureBinds.push_back(texture);
-    data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),0,glm::vec3(1,1,1));    // Perspective
+    data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));    // Perspective
     data.matrix.cameraMatrix = camera.GetCameraMatrix();
     data.modelHandle = modelHandle;
 
