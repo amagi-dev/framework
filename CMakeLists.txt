@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 
 # compiler
-set(CMAKE_CXX_COMPILER "g++")
-set(CMAKE_C_COMPILER "gcc")
+set(CMAKE_CXX_COMPILER "clang++")
+set(CMAKE_C_COMPILER "clang")
 
 
 # project
-set(PROJECT_NAME "test")
+set(PROJECT_NAME "app")
 set(PROJECT_VERSION "1.0.0")
 
 project(${PROJECT_NAME} VERSION ${PROJECT_VERSION})
@@ -22,7 +22,10 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 # project
 #####################################################################
 
-set(EXE_NAME "test")
+
+# ./lib is library directory
+
+set(EXE_NAME "app")
 
 # source path
 set(EXE_SOURCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -33,23 +36,39 @@ set(EXE_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
 set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib/imgui/include")
 
 # list up source files
-file(GLOB_RECURSE EXE_SOURCE_LIST "${EXE_SOURCE_PATH}/*" IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
+# file(GLOB_RECURSE EXE_SOURCE_LIST "${EXE_SOURCE_PATH}/*" IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
+file(GLOB_RECURSE IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
 
+
+set(EXE_SOURCE_LIST
+    "${EXE_SOURCE_PATH}/Main.cpp"
+    "${EXE_SOURCE_PATH}/Framework.cpp"
+)
 
 add_executable(${EXE_NAME} "${EXE_SOURCE_LIST}" "${IMGUI_SOURCE_LIST}")
 
+target_compile_options("${EXE_NAME}" PRIVATE -Wall)
+# target_compile_options(my_app PRIVATE -Wall -Wextra)
+
 target_include_directories(${EXE_NAME} PRIVATE "${EXE_INCLUDE_PATH}" "${IMGUI_INCLUDE_PATH}")
 
+target_precompile_headers(${EXE_NAME} PRIVATE
+    <glm/glm.hpp>
+    <vector>
+    <variant>
+    <iostream>
+    <memory>
+)
 
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_shadercross")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
 target_link_libraries(${EXE_NAME} PRIVATE "assimp")
 #target_link_libraries(${EXE_NAME} PRIVATE "box2d")
+
 target_link_libraries(${EXE_NAME} PRIVATE "GL")
 target_link_libraries(${EXE_NAME} PRIVATE "m")
 target_link_libraries(${EXE_NAME} PRIVATE "pthread")
 target_link_libraries(${EXE_NAME} PRIVATE "dl")
 target_link_libraries(${EXE_NAME} PRIVATE "rt")
-#target_link_libraries(${EXE_NAME} PRIVATE "decor-0")
 target_link_libraries(${EXE_NAME} PRIVATE "X11")

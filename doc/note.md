@@ -42,6 +42,7 @@ SDL_PushGPUVertexUniformData(commandBuffer, 1, &objectData, sizeof(objectData));
 ```
 
 ### TEXCOORD を使う理由
+
 なぜ位置やカラーに TEXCOORD を使うのか？
 HLSL（特にDirectX 11以降やVulkan向けのコンパイル）では、
 頂点シェーダーの入力セマンティクスとして POSITION や COLOR を使うと、APIやシェーダーコンパイラのバージョンによって「仕様の制約」を受けることがあります。
@@ -69,7 +70,7 @@ HLSL（特にDirectX 11以降やVulkan向けのコンパイル）では、
 ### Sprite vertex
 ```.cpp
 
-    typedef struct Vertex 
+    typedef struct Vertex
     {
         float x,y,z;
         float u,v;

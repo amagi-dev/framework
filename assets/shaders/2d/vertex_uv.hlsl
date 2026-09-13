@@ -27,6 +27,6 @@ VS_OUTPUT main(VS_INPUT input)
 
     output.pos = pos;
     output.uv = input.uv;
-    
+
     return output;
 }

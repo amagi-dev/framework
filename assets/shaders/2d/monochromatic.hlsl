@@ -1,10 +1,9 @@
-
-
-/*
+/* #########################################################################################
 
     Monochromatic shader
     one color rederer
-*/
+
+######################################################################################### */
 
 struct PS_Input
 {
@@ -21,7 +20,8 @@ cbuffer Uniform : register(b0,space3)
 float4 main(PS_Input input) : SV_Target
 {
     float4 outColor = color;
-    clip(outColor.a - 0.1f);
+    outColor.a = 1.0f;
+//    clip(outColor.a - 0.1f);
 
     return outColor;
 }
