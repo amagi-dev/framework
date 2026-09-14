@@ -240,63 +240,49 @@ std::vector<TextureHandle> LoadTextureFromMaterial(aiMaterial* material,const ai
     }
 
     return textures;
-    // assert(false && " LoadTextureFromMaterial(): No texture found in material");
 }
 
 // Vertex
-void BuildMesh(Mesh &vertices,const aiMesh* mesh, const aiScene* scene)
+void BuildMesh(Mesh *const mesh_out,const aiMesh& mesh)
 {
-    assert(mesh && "BuildMesh(): mesh is null");
-    assert(scene && "BuildMesh(): scene is null");
+    assert(mesh_out && "BuildMesh(): mesh is null");
 
     // vertices.vertices.reserve(mesh->mNumVertices);
 
     // Vertices
 
-
-
-    int indexCount = 0;
     // Indices
-    for(unsigned int i = 0; i < mesh->mNumFaces; i++)
+    for(unsigned int i = 0; i < mesh.mNumFaces; i++)
     {
-        const aiFace face = mesh->mFaces[i];
-        // vertices.indices.resize(face.mNumIndices);
+        const aiFace face = mesh.mFaces[i];
         for(unsigned int j = 0; j < face.mNumIndices; j++)
         {
-            indexCount += 1;
-            if(vertices.vertices.size() > 0)
+            if(mesh_out->vertices.size() > 0)
             {
-                vertices.indices.emplace_back( vertices.vertices.size() + face.mIndices[j]);
+                mesh_out->indices.emplace_back( mesh_out->vertices.size() + face.mIndices[j]);
             }
-            else {
-
-                vertices.indices.emplace_back(face.mIndices[j]);
+            else
+            {
+                mesh_out->indices.emplace_back(face.mIndices[j]);
             }
-            //vertices.indices.emplace_back( vertices.vertices.size() + face.mIndices[j] - 1);
-
-           // vertices.indices.emplace_back( vertices.indices.size() + face.mIndices[j]);
-            // vertices.indices.emplace_back(face.mIndices[j]);
-            //vertices.indices.emplace_back(vertices.indices.size() + face.mIndices[j] - 1);
         }
     }
 
-
-
-    for(unsigned int i = 0; i < mesh->mNumVertices; i++)
+    for(unsigned int i = 0; i < mesh.mNumVertices; i++)
     {
         Vertex vertex = {};
 
         // Positions
-        vertex.position[0] = mesh->mVertices[i].x;
-        vertex.position[1] = mesh->mVertices[i].y;
-        vertex.position[2] = mesh->mVertices[i].z;
+        vertex.position[0] = mesh.mVertices[i].x;
+        vertex.position[1] = mesh.mVertices[i].y;
+        vertex.position[2] = mesh.mVertices[i].z;
 
         // Normals
-        if(mesh->HasNormals())
+        if(mesh.HasNormals())
         {
-            vertex.normal[0] = mesh->mNormals[i].x;
-            vertex.normal[1] = mesh->mNormals[i].y;
-            vertex.normal[2] = mesh->mNormals[i].z;
+            vertex.normal[0] = mesh.mNormals[i].x;
+            vertex.normal[1] = mesh.mNormals[i].y;
+            vertex.normal[2] = mesh.mNormals[i].z;
         }
         else
         {
@@ -306,10 +292,10 @@ void BuildMesh(Mesh &vertices,const aiMesh* mesh, const aiScene* scene)
         }
 
         // UVs
-        if(mesh->mTextureCoords[0])
+        if(mesh.mTextureCoords[0])
         {
-            vertex.texcoord[0] = mesh->mTextureCoords[0][i].x;
-            vertex.texcoord[1] = mesh->mTextureCoords[0][i].y;
+            vertex.texcoord[0] = mesh.mTextureCoords[0][i].x;
+            vertex.texcoord[1] = mesh.mTextureCoords[0][i].y;
         }
         else
         {
@@ -317,37 +303,24 @@ void BuildMesh(Mesh &vertices,const aiMesh* mesh, const aiScene* scene)
             vertex.texcoord[1] = 0.0f;
         }
 
-        // result.vertices.push_back(vertex);
-        vertices.vertices.emplace_back(vertex);
-
+        mesh_out->vertices.emplace_back(vertex);
     }
 
 
 }
 
 // Mesh
-void LoadMeshFromNode(const aiNode* node,const aiScene* scene,Mesh& outMeshes)
+void LoadMeshFromNode_Recursive(Mesh *const mesh_out,const aiScene &scene,const aiNode &node)
 {
-    // SDL_Log("node->mNumChildren: %d",node->mNumChildren);
-
-    for(unsigned int i = 0; i < node->mNumMeshes; i++)
+    for(unsigned int i = 0; i < node.mNumMeshes; i++)
     {
-        aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
-        BuildMesh(outMeshes,mesh,scene);
-
-
+        BuildMesh(mesh_out,*scene.mMeshes[node.mMeshes[i]]);
     }
 
-    // SDL_Log("node->mNumChildren: %s,%d",node->mName.C_Str(),node->mNumMeshes);
-
-    for(unsigned int i = 0; i < node->mNumChildren; i++)
+    for(unsigned int i = 0; i < node.mNumChildren; i++)
     {
-        // SDL_Log("%d",i);
-        LoadMeshFromNode(node->mChildren[i],scene,outMeshes);
+        LoadMeshFromNode_Recursive(mesh_out,scene,*node.mChildren[i]);
     }
-
-
-    // SDL_Log("vertices.size():  %d",(int)outMeshes.vertices.size());
 }
 
 
@@ -377,8 +350,7 @@ ModelHandle LoadModel(const std::string& path)
 
     Resource::modelFiles.push_back({});
 
-    // SDL_Log("numMeshs:  %d",scene->mRootNode->mNumChildren);
-    LoadMeshFromNode(scene->mRootNode,scene,Resource::modelFiles.back().mesh);
+    LoadMeshFromNode_Recursive(&Resource::modelFiles.back().mesh,*scene,*scene->mRootNode);
 
     // SDL_Log("Meshs: %d",(int)mesh.vertices.size());
 

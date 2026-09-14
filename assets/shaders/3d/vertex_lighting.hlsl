@@ -22,15 +22,17 @@ cbuffer UniformBuffer : register(b0, space1)
     float4x4 cameraMatrix;
 };
 
-// ライト情報用の定数バッファを追加
+// Lighting parameters
 cbuffer LightBuffer : register(b1, space1)
 {
-    float3 lightDir;      // Light direction *world space
-float  padding0;
-    float3 lightColor;
-float  padding1;
-    float3 ambientColor;
-float  padding2;
+    float3 lightDir;        // direction *world space
+    float  padding0;
+
+    float3 lightColor;      // Color
+    float  padding1;
+
+    float3 ambientColor;    // ambient color
+    float  padding2;
 };
 
 
@@ -60,8 +62,6 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
     return output;
 }
 
-
-
 struct PS_Input
 {
     float4 pos : SV_Position;
@@ -82,5 +82,3 @@ float4 Fragment_Main(PS_Input input) : SV_Target
 
     return outColor;
 }
-
-
