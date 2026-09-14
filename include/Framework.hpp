@@ -155,7 +155,7 @@ bool loadGLTF(const std::string& path,std::vector<Mesh>& outMeshes);
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline);
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
-ShaderHandle LoadShader(ShaderInfo &info);
+const ShaderHandle LoadShader(ShaderInfo &info);
 TextureHandle LoadTexture(const char* filePath);
 ModelHandle LoadModel(const std::string& path);
 bool UploadModel(ModelHandle modelHandle);

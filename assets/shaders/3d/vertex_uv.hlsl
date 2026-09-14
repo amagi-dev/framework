@@ -1,6 +1,6 @@
 struct VS_INPUT
 {
-    float3 pos : SV_Position;
+    float3 pos : Position;
     float3 normal : NORMAL;
     float2 uv : TEXCOORD0;
 };

@@ -30,12 +30,12 @@ namespace fs = std::filesystem;
 
 static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
-static SDL_Renderer* renderer = nullptr;
-
-// test code
-static SDL_GPUTexture* texture = nullptr;
-static SDL_GPUSampler* gpuSampler = nullptr;
-
+// static SDL_Renderer* renderer = nullptr;
+//
+// // test code
+// static SDL_GPUTexture* texture = nullptr;
+// static SDL_GPUSampler* gpuSampler = nullptr;
+//
 struct ShaderFile
 {
     const std::string path = "";
@@ -282,7 +282,6 @@ void BuildMesh(Mesh &vertices,const aiMesh* mesh, const aiScene* scene)
 
 
 
-    SDL_Log("BuildMesh(): mesh->mNumVertices: %d",mesh->mNumVertices);
     for(unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
         Vertex vertex = {};
@@ -321,17 +320,14 @@ void BuildMesh(Mesh &vertices,const aiMesh* mesh, const aiScene* scene)
         // result.vertices.push_back(vertex);
         vertices.vertices.emplace_back(vertex);
 
-        SDL_Log("BuildMesh(): %d",(int)vertices.vertices.size());
     }
 
 
-    SDL_Log("BuildMesh(): mesh->indices: %d",indexCount);
 }
 
 // Mesh
 void LoadMeshFromNode(const aiNode* node,const aiScene* scene,Mesh& outMeshes)
 {
-     SDL_Log("node->mNumMeshes: %d",node->mNumMeshes);
     // SDL_Log("node->mNumChildren: %d",node->mNumChildren);
 
     for(unsigned int i = 0; i < node->mNumMeshes; i++)
@@ -527,69 +523,12 @@ void UploadVertex(ModelHandle modelHandle)
 {
     Resource::ModelFile &model = Resource::GetModel(modelHandle);
 
-    SDL_Log("UploadVertex() Vertices %d",(int)model.mesh.vertices.size()); //48
-    SDL_Log("UploadVertex() Indices %d",(int)model.mesh.indices.size());   //72
 
     if(model.isUploaded)
     {
         SDL_Log("Model already uploaded: %s",model.path.c_str());
         return;
     }
-
-    float vertex1[3] = {0.0f, 0.0f, 0.0f};
-    float vertex2[3] = {0.0f, 0.0f, 0.0f};
-    float vertex3[3] = {0.0f, 0.0f, 0.0f};
-    vertex1[0] = model.mesh.vertices.at(0).position[0];
-    vertex1[1] = model.mesh.vertices.at(0).position[1];
-    vertex1[2] = model.mesh.vertices.at(0).position[2];
-
-    vertex2[0] = model.mesh.vertices.at(1).position[0];
-    vertex2[1] = model.mesh.vertices.at(1).position[1];
-    vertex2[2] = model.mesh.vertices.at(1).position[2];
-
-    vertex3[0] = model.mesh.vertices.at(2).position[0];
-    vertex3[1] = model.mesh.vertices.at(2).position[1];
-    vertex3[2] = model.mesh.vertices.at(2).position[2];
-
-    int i = 0;
-    for(; i < model.mesh.vertices.size();)
-    {
-        if((model.mesh.vertices.at(i).position[0] == vertex1[0]) &&
-        (model.mesh.vertices.at(i).position[1] == vertex1[1]) &&
-        (model.mesh.vertices.at(i).position[2] == vertex1[2]))
-        {
-
-            i++;
-
-            if( i >= model.mesh.vertices.size() - 1)
-            {
-                break;
-            }
-            if((model.mesh.vertices.at(i).position[0] == vertex2[0]) &&
-            (model.mesh.vertices.at(i).position[1] == vertex2[1]) &&
-            (model.mesh.vertices.at(i).position[2] == vertex2[2]))
-            {
-
-
-                i++;
-                if( i >= model.mesh.vertices.size() - 1)
-                {
-                    break;
-                }
-                if((model.mesh.vertices.at(i).position[0] == vertex3[0]) &&
-                (model.mesh.vertices.at(i).position[1] == vertex3[1]) &&
-                (model.mesh.vertices.at(i).position[2] == vertex3[2]))
-                {
-                    SDL_Log("%f %f %f",model.mesh.vertices.at(i).position[0],model.mesh.vertices.at(i).position[1],model.mesh.vertices.at(i).position[2]);
-                }
-            }
-        }
-        else {
-        i++;
-
-        }
-    }
-
 
 
     { // index buffer
@@ -955,7 +894,7 @@ void Init(glm::ivec2 windowSize,const char* windowTitle)
 }
 
 
-ShaderHandle LoadShader(ShaderInfo &info)
+const ShaderHandle LoadShader(ShaderInfo &info)
 {
     size_t size;
     char* source = nullptr;
@@ -967,20 +906,21 @@ ShaderHandle LoadShader(ShaderInfo &info)
         SDL_Quit();
     }
 
-    SDL_ShaderCross_HLSL_Info hlsl;
+    SDL_ShaderCross_HLSL_Info hlsl ={ };
 
     SDL_zero(hlsl);
 
     hlsl.source = source;
-    hlsl.entrypoint = "main";
     hlsl.props = SDL_CreateProperties();
 
     if(info.stage == ShaderInfo::Stage::Vertex)
     {
+        hlsl.entrypoint = "Vertex_Main";
         hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
     }
     else if (info.stage == ShaderInfo::Stage::Fragment)
     {
+        hlsl.entrypoint = "Fragment_Main";
         hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT;
     }
     else
@@ -1011,10 +951,12 @@ ShaderHandle LoadShader(ShaderInfo &info)
     shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
     if(hlsl.shader_stage == SDL_SHADERCROSS_SHADERSTAGE_VERTEX)
     {
+        shaderInfo.entrypoint = "Vertex_Main";
         shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     }
     else if(hlsl.shader_stage == SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT)
     {
+        shaderInfo.entrypoint = "Fragment_Main";
         shaderInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     }
     else
@@ -1025,7 +967,6 @@ ShaderHandle LoadShader(ShaderInfo &info)
 
     shaderInfo.code = (const Uint8*)spirv;
     shaderInfo.code_size = size;
-    shaderInfo.entrypoint = "main";
     shaderInfo.num_samplers = metadata->resource_info.num_samplers;
     shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
     shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;

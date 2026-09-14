@@ -10,15 +10,12 @@ int main()
 
     info = {};
     info.stage = ShaderInfo::Stage::Vertex;
-    info.path = "assets/shaders/2d/vertex_uv.hlsl";
-    // info.path = "../assets/shaders/2d/vertex_uv.hlsl";
+    info.path = "assets/shaders/3d/monochromatic.hlsl";
     ShaderHandle shaderVertex = LoadShader(info);
 
     info = {};
     info.stage = ShaderInfo::Stage::Fragment;
-   info.path = "assets/shaders/2d/monochromatic.hlsl";
-    //info.path = "../assets/shaders/2d/monochromatic.hlsl";
-    //info.path = "../assets/shaders/2d/texture.hlsl";
+    info.path = "assets/shaders/3d/monochromatic.hlsl";
 
     ShaderHandle shaderFragment = LoadShader(info);
 
