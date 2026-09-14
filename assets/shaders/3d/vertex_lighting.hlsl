@@ -1,6 +1,4 @@
 
-
-
 struct VS_INPUT
 {
     float3 pos    : POSITION;
@@ -57,6 +55,7 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
     output.pos = pos;
     output.normal = worldNormal;
     output.uv = input.uv;
+//    output.color = vec3(0,0,1);
     output.color = finalColor;
 
     return output;
@@ -64,21 +63,19 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
 
 struct PS_Input
 {
-    float4 pos : SV_Position;
+    float4 pos    : SV_Position;
     float3 normal : NORMAL;
-    float2 uv  : TEXCOORD0;
+    float2 uv     : TEXCOORD0;
+    float3 color  : COLOR0;         // Lighting color
+
 };
 
-cbuffer Uniform : register(b0,space3)
-{
-    float4 color;
-};
-
-[shader("fragment")]
+[shader("pixel")]
 float4 Fragment_Main(PS_Input input) : SV_Target
 {
-    float4 outColor = color;
-    outColor.a = 1.0f;
+    float3 outColor = input.color.rgb;
+    float4 finalColor = float4(outColor, 1.0); // Set alpha to 1.0 for opaque output
 
-    return outColor;
+
+    return finalColor;
 }

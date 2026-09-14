@@ -8,6 +8,7 @@
 #include <SDL3_shadercross/SDL_shadercross.h>
 
 #include <assimp/Importer.hpp>
+#include <assimp/light.h>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 #include <strings.h>
@@ -188,6 +189,9 @@ public:
         }
 
         shaders.clear();
+
+
+        //SDL_SetGPUSwapchainParameters(device,window,SDL_GPUSwapchainComposition::SDL_GPU_SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_MAILBOX);
     }
 
 };
@@ -351,7 +355,7 @@ ModelHandle LoadModel(const std::string& path)
     Resource::modelFiles.push_back({});
 
     LoadMeshFromNode_Recursive(&Resource::modelFiles.back().mesh,*scene,*scene->mRootNode);
-
+    std::cout<<Resource::modelFiles.back().mesh.vertices.size()<<" vertices loaded from model: "<<path<<std::endl;
     // SDL_Log("Meshs: %d",(int)mesh.vertices.size());
 
     //
@@ -658,10 +662,8 @@ glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,
 }
 
 
-void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline)
+void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline)
 {
-
-
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
     if(!commandBuffer)
     {
@@ -696,8 +698,6 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
         {
             unsigned int indexCount = Resource::GetModel(data.modelHandle).mesh.drawIndexCount; // Use the first mesh's index count
 
-
-
             SDL_GPUBufferBinding indexBinding = {};
             indexBinding.buffer = Resource::GetModel(data.modelHandle).mesh.indexBuffer; // Use the first mesh's index buffer
             indexBinding.offset = 0;
@@ -725,18 +725,42 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pip
 
             SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
 
-            glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f); // White color
-            SDL_PushGPUFragmentUniformData(commandBuffer,0,&color,sizeof(float) * 4); //worldviewprojection matrix
+
+            // glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f); // White color
+            // SDL_PushGPUFragmentUniformData(commandBuffer,0,&color,sizeof(float) * 4); //worldviewprojection matrix
 
             // vertex uniform data
             SDL_PushGPUVertexUniformData(commandBuffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
 
-            int i = 0;
+
+            struct Light
+            {
+                glm::vec3 direction = glm::vec3(0.0f, -1.0f, 0.0f);
+                float padding = 0.0f; // Padding to align to 16 bytes
+
+                glm::vec3 color = glm::vec3(1.5f,1.5f,1.5f);
+                float padding2 = 0.0f; // Padding to align to 16 bytes
+
+                float c = 0.1f;
+                glm::vec3 ambientColor = glm::vec3(c,c,c);    // ambient color
+                float padding3 = 0.0f;
+
+            };
+
+            Light light;
+
+            SDL_PushGPUVertexUniformData(commandBuffer,1,&light,sizeof(Light)); //worldviewprojection matrix
+
+
+
+
             for(const auto& textureHandle : data.textureBinds)
             {
+                size_t counter = (&textureHandle - &data.textureBinds[0]);
                 const auto& textureFile = Resource::GetTexture(textureHandle);
                 SDL_GPUTextureSamplerBinding textureBinding = textureFile.textureBind;
-                SDL_BindGPUFragmentSamplers(renderPass,i,&textureBinding,i + 1); //0から順に１個バインドする
+                SDL_BindGPUFragmentSamplers(renderPass,counter,&textureBinding,counter + 1); //0から順に１個バインドする
+                //SDL_BindGPUFragmentSamplers(renderPass,i,&textureBinding,i + 1); //0から順に１個バインドする
             }
             //SDL_PushGPUFragmentUniformData(commandBuffer,0,&uvOffset,sizeof(UVOffset)); //color
             SDL_DrawGPUIndexedPrimitives(renderPass,indexCount,1,0,0,0);
@@ -765,7 +789,6 @@ PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment)
     buffer_desc[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
     buffer_desc[0].instance_step_rate = 0;
     buffer_desc[0].pitch = sizeof(float) * 8; // one vertex consists of 5 floats (X, Y, Z, U, V)
-    //buffer_desc[0].pitch = sizeof(float) * 5; // one vertex consists of 5 floats (X, Y, Z, U, V)
 
     // position attribute
     attribute_desc[0].location = 0;
@@ -807,7 +830,8 @@ PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment)
     pipeline_info.target_info.num_color_targets = 1;
     pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pipeline_info.vertex_input_state = vertex_input_state;
-    pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+    pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
+    // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
 
 
     SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
@@ -862,7 +886,23 @@ void Init(glm::ivec2 windowSize,const char* windowTitle)
         SDL_Quit();
     }
 
-   // InitSprite();
+
+
+    // HACK:
+    if (SDL_WindowSupportsGPUSwapchainComposition(device, window,SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084) == true)
+    {
+        SDL_SetGPUSwapchainParameters(device,window,SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+    }
+    else if (SDL_WindowSupportsGPUSwapchainComposition(device, window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR) == true)
+    {
+        SDL_SetGPUSwapchainParameters(device,window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+    }
+
+
+    // if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)){ }  // check vsync support
+
+
+
 }
 
 

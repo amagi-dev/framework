@@ -153,7 +153,7 @@ void Init(glm::ivec2 windowSize,const char* windowTitle);
 void Close();
 bool loadGLTF(const std::string& path,std::vector<Mesh>& outMeshes);
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
-void RecordCommand(const std::vector<RenderData> &renderDatas,PipelineHandle pipeline);
+void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline);
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
 const ShaderHandle LoadShader(ShaderInfo &info);
 TextureHandle LoadTexture(const char* filePath);
