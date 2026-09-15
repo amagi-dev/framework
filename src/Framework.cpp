@@ -650,7 +650,6 @@ glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,
     // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
     rotation = qY * qX * qZ;    // Unity style
 
-
     glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
     glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
     glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
@@ -659,13 +658,44 @@ glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,
     glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
 
     return model;
+
 }
 
+
+glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
+{
+    glm::vec3 rad = glm::radians(anglesDegrees);
+
+    // 2. 各軸の個別のクォータニオンを作成
+    glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
+    glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
+    glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
+
+    glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
+
+    // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
+    rotation = qY * qX * qZ;    // Unity style
+
+    glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
+    glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
+    glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
+
+    // model matrix = position * rotation * scale
+    glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
+
+        // 2. 法線行列の計算：モデル行列の 3x3 部分の「逆行列の転置」を求める
+    glm::mat3 normalMatrix3x3 = glm::transpose(glm::inverse(glm::mat3(model)));
+
+    // 3. HLSL（float4x4）に送るために mat4 にキャスト（拡張）する
+    glm::mat4 normalMatrix = glm::mat4(normalMatrix3x3);
+
+    return normalMatrix;
+}
 
 void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline)
 {
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
-    if(!commandBuffer)
+    if(commandBuffer == NULL)
     {
         SDL_Log("Failed to acquire command buffer: %s", SDL_GetError());
         SDL_Quit();
@@ -729,7 +759,7 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHand
             // glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f); // White color
             // SDL_PushGPUFragmentUniformData(commandBuffer,0,&color,sizeof(float) * 4); //worldviewprojection matrix
 
-            // vertex uniform data
+            // Render Matrices
             SDL_PushGPUVertexUniformData(commandBuffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
 
 
@@ -738,10 +768,10 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHand
                 glm::vec3 direction = glm::vec3(0.0f, -1.0f, 0.0f);
                 float padding = 0.0f; // Padding to align to 16 bytes
 
-                glm::vec3 color = glm::vec3(1.5f,1.5f,1.5f);
+                glm::vec3 color = glm::vec3(0.8f,0.8f,0.8f);
                 float padding2 = 0.0f; // Padding to align to 16 bytes
 
-                float c = 0.1f;
+                float c = 0.0f;
                 glm::vec3 ambientColor = glm::vec3(c,c,c);    // ambient color
                 float padding3 = 0.0f;
 
@@ -832,6 +862,7 @@ PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment)
     pipeline_info.vertex_input_state = vertex_input_state;
     pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
     // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+    pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
 
 
     SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);

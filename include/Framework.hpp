@@ -2,6 +2,9 @@
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/matrix.hpp>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -27,38 +30,51 @@ struct ShaderInfo
 };
 
 
-struct Camera
+class Camera
 {
+private:
+    glm::mat4 projection = glm::mat4(0.0f); // Projection matrix
+    glm::mat4 view = glm::mat4(0.0f);       // View matrix
     glm::vec3 position = glm::vec3(0.0f, 0.0f,0.0f);
     float aspectRatio = 16.0f / 9.0f; // width / height
-    float fov = glm::radians(45.0f);
-
+    float fov = glm::radians(90.0f);
     glm::vec3 target = glm::vec3(0.0f, 0.0f, 1.0f);
-    enum class Type
+
+
+public:
+        enum class Type
     {
         Perspective,
         Orthographic
     };
 
-    Type type = Type::Perspective;
+    const Type type = Type::Perspective;
 
-    glm::mat4 GetCameraMatrix() const
+    Camera(glm::vec3 position,glm::vec3 target)
     {
-        glm::mat4 projection;
-        if(type == Camera::Type::Perspective)
-        {
-            projection = glm::perspective(glm::radians(45.0f),aspectRatio,0.1f,100.0f);
-        }
-        else
-        {
-            SDL_Log("Orthographic projection is not implemented yet.");
-            SDL_Quit();
-        }
+        this->position = position;
+        this->target = target;
 
-        glm::mat4 view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
+        projection = glm::perspective(glm::radians(90.0f),aspectRatio,0.1f,100.0f);
+        projection[1][1] *= -1; // Flip Y for SDL3 gpu
 
+        view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
+    }
+
+
+    const glm::mat4 getViewProjection() const
+    {
         return projection * view;
+    }
 
+    const glm::mat4 getView() const
+    {
+        return view;
+    }
+
+    const glm::mat4 getProjection() const
+    {
+        return projection;
     }
 };
 
@@ -122,8 +138,12 @@ struct RenderData
 
     struct Matrix
     {
-        glm::mat4 modelMatrix = glm::mat4(0.0f);
-        glm::mat4 cameraMatrix = glm::mat4(0.0f);
+        glm::mat4 model = glm::mat4(0.0f);
+        glm::mat4 view = glm::mat4(0.0f);
+        glm::mat4 projection = glm::mat4(0.0f);
+        glm::mat4 viewProjection = glm::mat4(0.0f);
+
+        glm::mat4 modelNormal = glm::mat4(0.0f);
     };
 
     Matrix matrix = {};
@@ -153,6 +173,8 @@ void Init(glm::ivec2 windowSize,const char* windowTitle);
 void Close();
 bool loadGLTF(const std::string& path,std::vector<Mesh>& outMeshes);
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
+glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
+
 void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline);
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
 const ShaderHandle LoadShader(ShaderInfo &info);

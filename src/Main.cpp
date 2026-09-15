@@ -10,13 +10,12 @@ int main()
 
     info = {};
     info.stage = ShaderInfo::Stage::Vertex;
-    info.path = "assets/shaders/3d/vertex_lighting.hlsl";
+    info.path = "assets/shaders/3d/fragment_lighting.hlsl";
     ShaderHandle shaderVertex = LoadShader(info);
 
     info = {};
     info.stage = ShaderInfo::Stage::Fragment;
-    info.path = "assets/shaders/3d/vertex_lighting.hlsl";
-    // info.path = "assets/shaders/3d/monochromatic.hlsl";
+    info.path = "assets/shaders/3d/fragment_lighting.hlsl";
 
     ShaderHandle shaderFragment = LoadShader(info);
 
@@ -24,21 +23,22 @@ int main()
 
 //    TextureHandle texture = LoadTexture("../assets/textures/tank.png");
 
-    Camera camera;
-    camera.type = Camera::Type::Perspective;
-    camera.position = glm::vec3(0,0,-10);
-    // camera.position = glm::vec3(0,0,-50);
-    camera.target = glm::vec3(0,0,-1);
+    Camera camera(glm::vec3(0,0,-5),glm::vec3(0,0,-1));
 
-    ModelHandle modelHandle = LoadModel("assets/models/sphere_list.gltf");
+    ModelHandle modelHandle = LoadModel("assets/models/object.gltf");
 
     UploadModel(modelHandle);
 
     std::vector<RenderData> render;
 
-    RenderData data = {};
-    data.matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));    // Perspective
-    data.matrix.cameraMatrix = camera.GetCameraMatrix();
+    RenderData data = { };
+    data.matrix.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));    // Perspective
+    data.matrix.modelNormal = GetModelMatrix_Normal(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));    // Perspective
+    data.matrix.view = camera.getView();
+    data.matrix.projection = camera.getProjection();
+    data.matrix.viewProjection = camera.getViewProjection();
+
+
     data.modelHandle = modelHandle;
     render.emplace_back(data);
 
@@ -54,18 +54,18 @@ int main()
         // std::cout << "DeltaTime: " << deltaTime << std::endl;
         time = SDL_GetTicks();
 
-
         angles.x += deltaTime * 30.0f; // Adjust the speed of rotation as needed
         angles.y += deltaTime * 30.0f; // Adjust the speed of rotation as needed
         angles.z += deltaTime * 30.0f; // Adjust the speed of rotation as needed
-
         angles = glm::mod(angles, glm::vec3(360.0f)); // Keep angles within [0, 360)
 
 
 
-        //std::cout << "Rotation Angle: " << rotationAngle << std::endl;
-        render.at(0).matrix.modelMatrix = GetModelMatrix(glm::vec3(0,0,0),angles,glm::vec3(1,1,1));    // Perspective
-
+        render.at(0).matrix.model = GetModelMatrix(glm::vec3(0,0,0),angles,glm::vec3(1,1,1));    // Perspective
+        render.at(0).matrix.modelNormal = GetModelMatrix_Normal(glm::vec3(0,0,0),angles,glm::vec3(1,1,1));    // Perspective
+        render.at(0).matrix.view = camera.getView();
+        render.at(0).matrix.projection = camera.getProjection();
+        render.at(0).matrix.viewProjection = camera.getViewProjection();
 
 
 
