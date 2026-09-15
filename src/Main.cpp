@@ -3,9 +3,10 @@
 
 int main()
 {
+
     Init(glm::ivec2(2560,1440),"SDL3 Test");
     //Init(glm::ivec2(1920 * 2,1080 * 2),"SDL3 Test");
-
+/*
     ShaderInfo info;
 
     info = {};
@@ -47,34 +48,16 @@ int main()
 
     int time = 0;
     float deltaTime = 0.0f;
+   */
     while(ShouldClose() == false)
     {
-
-        deltaTime = (SDL_GetTicks() - time) * 0.001f; // Convert milliseconds to seconds
-        // std::cout << "DeltaTime: " << deltaTime << std::endl;
-        time = SDL_GetTicks();
-
-        angles.x += deltaTime * 30.0f; // Adjust the speed of rotation as needed
-        angles.y += deltaTime * 30.0f; // Adjust the speed of rotation as needed
-        angles.z += deltaTime * 30.0f; // Adjust the speed of rotation as needed
-        angles = glm::mod(angles, glm::vec3(360.0f)); // Keep angles within [0, 360)
-
-
-
-        render.at(0).matrix.model = GetModelMatrix(glm::vec3(0,0,0),angles,glm::vec3(1,1,1));    // Perspective
-        render.at(0).matrix.modelNormal = GetModelMatrix_Normal(glm::vec3(0,0,0),angles,glm::vec3(1,1,1));    // Perspective
-        render.at(0).matrix.view = camera.getView();
-        render.at(0).matrix.projection = camera.getProjection();
-        render.at(0).matrix.viewProjection = camera.getViewProjection();
-
-
-
-        RecordCommand(render,pipeline);
 
     }
 
 
     Close();    // Close SDL and GPU
 
+
+    std::cout << "SDL3 Test End" << std::endl;
     return 0;
 }
