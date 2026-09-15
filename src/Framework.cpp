@@ -339,9 +339,11 @@ ModelHandle LoadModel(const std::string& path)
     // ロードオプション (フラグ) の指定
     unsigned int flags =
     aiProcess_Triangulate |             // ポリゴンをすべて三角形に変換
-    aiProcess_GenNormals |              // 法線がない場合、自動生成
+    // aiProcess_GenNormals |              // 法線がない場合、自動生成
     aiProcess_CalcTangentSpace |        // 接線（Tangent/Bitangent）を計算
-    aiProcess_FlipUVs;                  // 画像の上下反転（必要に応じて）
+    aiProcess_FlipUVs |                 // 画像の上下反転（必要に応じて）
+    aiProcess_GenSmoothNormals;        // 法線がない場合、滑らかな法線を自動生成する
+//    aiProcess_JoinIdenticalVertices;    // 重複頂点を結合して法線を共有させる// 画像の上下反転（必要に応じて）
 
     const aiScene* scene = importer.ReadFile(path,flags);
 
@@ -680,16 +682,12 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
     glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
     glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
 
-    // model matrix = position * rotation * scale
-    glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
+    glm::mat4 RS = rotationMatrix * scaleMatrix;
 
-        // 2. 法線行列の計算：モデル行列の 3x3 部分の「逆行列の転置」を求める
-    glm::mat3 normalMatrix3x3 = glm::transpose(glm::inverse(glm::mat3(model)));
+    // 逆行列の転置（※スケールに0が含まれないよう注意）
+    glm::mat3 normalMatrix3x3 = glm::transpose(glm::inverse(glm::mat3(RS)));
 
-    // 3. HLSL（float4x4）に送るために mat4 にキャスト（拡張）する
-    glm::mat4 normalMatrix = glm::mat4(normalMatrix3x3);
-
-    return normalMatrix;
+    return glm::mat4(normalMatrix3x3);
 }
 
 void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline)
@@ -763,25 +761,27 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHand
             SDL_PushGPUVertexUniformData(commandBuffer,0,&data.matrix,sizeof(data.matrix)); //worldviewprojection matrix
 
 
-            struct Light
-            {
-                glm::vec3 direction = glm::vec3(0.0f, -1.0f, 0.0f);
-                float padding = 0.0f; // Padding to align to 16 bytes
+            // struct Light
+            // {
+            //     glm::vec3 direction = glm::vec3(0.0f, -1.0f, 0.0f);
+            //     float padding = 0.0f; // Padding to align to 16 bytes
+            //
+            //     glm::vec3 color = glm::vec3(0.8f,0.8f,0.8f);
+            //     float padding2 = 0.0f; // Padding to align to 16 bytes
+            //
+            //     float c = 0.0f;
+            //     glm::vec3 ambientColor = glm::vec3(c,c,c);    // ambient color
+            //     float padding3 = 0.0f;
+            //
+            // };
+            //
+            // Light light;
+            //
+//            SDL_PushGPUVertexUniformData(commandBuffer,1,&light,sizeof(Light)); //worldviewprojection matrix
 
-                glm::vec3 color = glm::vec3(0.8f,0.8f,0.8f);
-                float padding2 = 0.0f; // Padding to align to 16 bytes
+            glm::vec4 color = glm::vec4(1.0f,1.0f,1.0f,1.0f);
 
-                float c = 0.0f;
-                glm::vec3 ambientColor = glm::vec3(c,c,c);    // ambient color
-                float padding3 = 0.0f;
-
-            };
-
-            Light light;
-
-            SDL_PushGPUVertexUniformData(commandBuffer,1,&light,sizeof(Light)); //worldviewprojection matrix
-
-
+            SDL_PushGPUFragmentUniformData(commandBuffer,0,&color,sizeof(float) * 4); //color
 
 
             for(const auto& textureHandle : data.textureBinds)
@@ -792,8 +792,8 @@ void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHand
                 SDL_BindGPUFragmentSamplers(renderPass,counter,&textureBinding,counter + 1); //0から順に１個バインドする
                 //SDL_BindGPUFragmentSamplers(renderPass,i,&textureBinding,i + 1); //0から順に１個バインドする
             }
-            //SDL_PushGPUFragmentUniformData(commandBuffer,0,&uvOffset,sizeof(UVOffset)); //color
             SDL_DrawGPUIndexedPrimitives(renderPass,indexCount,1,0,0,0);
+
             //SDL_DrawGPUPrimitives(renderPass,4, 1, 0, 0);
 
         }
@@ -861,7 +861,7 @@ PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment)
     pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pipeline_info.vertex_input_state = vertex_input_state;
     pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
-    // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+   // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
 
 

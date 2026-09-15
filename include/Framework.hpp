@@ -55,7 +55,7 @@ public:
         this->position = position;
         this->target = target;
 
-        projection = glm::perspective(glm::radians(90.0f),aspectRatio,0.1f,100.0f);
+        projection = glm::perspective(glm::radians(90.0f),aspectRatio,0.1f,1000.0f);
         projection[1][1] *= -1; // Flip Y for SDL3 gpu
 
         view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
@@ -83,7 +83,7 @@ struct MeshFile
 {
     SDL_GPUBuffer* vertexBuffer = nullptr;
     SDL_GPUBuffer* indexBuffer = nullptr;
-    const size_t vertexSize = sizeof(float) * 5 * 4;
+    //const size_t vertexSize = sizeof(float) * 5 * 4;
 };
 
 struct VertexDesc
@@ -138,12 +138,12 @@ struct RenderData
 
     struct Matrix
     {
-        glm::mat4 model = glm::mat4(0.0f);
-        glm::mat4 view = glm::mat4(0.0f);
-        glm::mat4 projection = glm::mat4(0.0f);
-        glm::mat4 viewProjection = glm::mat4(0.0f);
+        glm::mat4 model = glm::mat4(1.0f);
+        glm::mat4 view = glm::mat4(1.0f);
+        glm::mat4 projection = glm::mat4(1.0f);
+        glm::mat4 viewProjection = glm::mat4(1.0f);
 
-        glm::mat4 modelNormal = glm::mat4(0.0f);
+        glm::mat4 modelNormal = glm::mat4(1.0f);
     };
 
     Matrix matrix = {};
@@ -177,6 +177,7 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 
 void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineHandle &pipeline);
 PipelineHandle CreatePipeline(ShaderHandle vertex,ShaderHandle fragment);
+
 const ShaderHandle LoadShader(ShaderInfo &info);
 TextureHandle LoadTexture(const char* filePath);
 ModelHandle LoadModel(const std::string& path);

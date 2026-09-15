@@ -27,3 +27,13 @@
 ```cpp
 void foo( MeshData *const meshData, const std::string& name,const int id);
 ```
+
+## Shader
+
+### register() について
+
+#### 頂点
+(bn,space1) Uniform
+
+#### フラグメント
+(bn,space3) Uniform

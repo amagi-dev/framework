@@ -10,12 +10,12 @@ int main()
 
     info = {};
     info.stage = ShaderInfo::Stage::Vertex;
-    info.path = "assets/shaders/3d/fragment_lighting.hlsl";
+    info.path = "assets/shaders/3d/fragment.hlsl";
     ShaderHandle shaderVertex = LoadShader(info);
 
     info = {};
     info.stage = ShaderInfo::Stage::Fragment;
-    info.path = "assets/shaders/3d/fragment_lighting.hlsl";
+    info.path = "assets/shaders/3d/fragment.hlsl";
 
     ShaderHandle shaderFragment = LoadShader(info);
 
@@ -23,7 +23,7 @@ int main()
 
 //    TextureHandle texture = LoadTexture("../assets/textures/tank.png");
 
-    Camera camera(glm::vec3(0,0,-5),glm::vec3(0,0,-1));
+    Camera camera(glm::vec3(0,20,-20),glm::vec3(0,0,-1));
 
     ModelHandle modelHandle = LoadModel("assets/models/object.gltf");
 
