@@ -13,10 +13,7 @@ struct VS_OUTPUT
 cbuffer UniformVertex : register(b0, space1)
 {
     float4x4 modelMatrix;
-    float4x4 viewMatrix;
-    float4x4 projectionMatrix;
     float4x4 viewProjectionMatrix;
-    float4x4 normalMatrix;
 };
 
 cbuffer UniformFragment : register(b0, space3)

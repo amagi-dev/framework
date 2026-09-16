@@ -8,6 +8,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_shadercross/SDL_shadercross.h>
+#include <spirv_cross/spirv_hlsl.hpp>
 
 #include <assimp/Importer.hpp>
 #include <assimp/light.h>
@@ -92,6 +93,21 @@ enum class ShaderStage
     Fragment
 
 };
+
+struct Shader;
+
+template <typename type>
+struct Handle
+{
+    explicit Handle(uint32_t handle) : id(handle) { }
+
+    const uint32_t id;
+};
+
+
+
+
+Handle<Shader> LoadShader(const char* path);
 
 
 

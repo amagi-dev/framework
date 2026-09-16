@@ -61,6 +61,9 @@ target_precompile_headers(${EXE_NAME} PRIVATE
 )
 
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_shadercross")
+target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-cpp")
+target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-core")
+
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
 target_link_libraries(${EXE_NAME} PRIVATE "assimp")
