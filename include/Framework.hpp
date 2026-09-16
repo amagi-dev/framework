@@ -1,20 +1,4 @@
-#include <SDL3/SDL_error.h>
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_main.h>
-#include <SDL3/SDL_oldnames.h>
-#include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
-#include <SDL3_image/SDL_image.h>
-#include <SDL3_shadercross/SDL_shadercross.h>
-#include <spirv_cross/spirv_hlsl.hpp>
-
-#include <assimp/Importer.hpp>
-#include <assimp/light.h>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -86,16 +70,48 @@ public:
     }
 };
 
-
-enum class ShaderStage
+enum ShaderStage
 {
     Vertex,
     Fragment
 
 };
 
-struct Shader;
+enum PipelineStateFlags : uint32_t
+{
+    None            = 0,
 
+    // --- 1. 機能のON/OFF（独立して組み合わせ可能） ---
+    DepthTest       = 1 << 0, // 0x01
+    DepthWrite      = 1 << 1, // 0x02
+    AlphaBlend      = 1 << 2, // 0x04
+
+    // --- 2. カリング設定（ビット 3〜4 を使用） ---
+    Cull_Back       = 1 << 3, // 0x08
+    Cull_Front      = 1 << 4, // 0x10
+    Cull_None       = 1 << 5, // 0x20
+    Cull_Mask       = Cull_Back | Cull_Front | Cull_None, // クリア用
+
+    // --- 3. 描画モード（ビット 6〜8 を使用） ---
+    Draw_Triangle   = 1 << 6, // 0x40
+    Draw_Line       = 1 << 7, // 0x80
+    Draw_Point      = 1 << 8, // 0x100
+    Draw_Mask       = Draw_Triangle | Draw_Line | Draw_Point // クリア用
+};
+
+class CommandBuffer
+{
+public:
+    CommandBuffer()
+    {
+
+    }
+
+};
+
+struct Shader;
+struct Pipeline;
+struct Model;
 template <typename type>
 struct Handle
 {
@@ -106,11 +122,10 @@ struct Handle
 
 
 
-
 Handle<Shader> LoadShader(const char* path);
-
-
-
+Handle<Model> LoadModel(const char* path);
+Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &state);
+void UploadModel(const Handle<Model> &handle);
 void Init(const glm::ivec2 windowSize,const char* windowTitle);
 bool ShouldClose();
 void Close();

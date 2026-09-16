@@ -8,15 +8,18 @@ int main()
 
     Handle<Shader> shaderHandle = LoadShader("assets/shaders/3d/fragment.hlsl");
 
+    Handle<Pipeline> pipelineHandle = CreatePipeline(shaderHandle,PipelineStateFlags::None);
 
 
-    //
-    // PipelineHandle pipeline = CreatePipeline("assets/shaders/test.hlsl");
-    //
-    // Camera camera(glm::vec3(0,20,-20),glm::vec3(0,0,-1));
-    //
-    // ModelHandle modelHandle = LoadModel("assets/models/object.gltf");
-    // UploadModel(modelHandle);
+    Handle<Model> modelHandle = LoadModel("assets/models/object.gltf");
+    UploadModel(modelHandle);
+
+
+
+    Camera camera(glm::vec3(0,20,-20),glm::vec3(0,0,-1));
+
+
+
     //
     // std::vector<RenderData> render;
     //

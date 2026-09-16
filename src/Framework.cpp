@@ -1,15 +1,37 @@
 #include "Framework.hpp"
 
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3/SDL_oldnames.h>
+#include <SDL3/SDL_video.h>
+#include <SDL3/SDL_gpu.h>
 
+#include <SDL3_image/SDL_image.h>
+#include <SDL3_shadercross/SDL_shadercross.h>
+#include <spirv_cross/spirv_hlsl.hpp>
 
+#include <assimp/Importer.hpp>
+#include <assimp/light.h>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
 
+#include <iostream>
+#include <filesystem>
+#include <vector>
+#include <system_error>
+#include <assert.h>
+#include <strings.h>
+#include <string>
+#include <vector>
 
 //Mesh
 struct MeshFile
 {
     SDL_GPUBuffer* vertexBuffer = nullptr;
     SDL_GPUBuffer* indexBuffer = nullptr;
-    //const size_t vertexSize = sizeof(float) * 5 * 4;
     uint32_t indexID = 0;
     uint32_t vertexID = 0;
 };
@@ -29,11 +51,6 @@ struct VertexAttributeDesc
     size_t offset = (size_t)0;
 };
 
-struct CommandBuffer
-{
-    int vertexBuffer = 0;
-};
-
 struct TextureHandle
 {
     uint32_t id = 0;
@@ -51,7 +68,7 @@ struct ModelHandle
 
 struct RenderData
 {
-    std::vector<TextureHandle> textureBinds = {};
+    std::vector<TextureHandle> textureBinds = { };
 
     struct Matrix
     {
@@ -63,23 +80,25 @@ struct RenderData
         glm::mat4 modelNormal = glm::mat4(1.0f);
     };
 
-    Matrix matrix = {};
+    Matrix matrix = { };
 
-    ModelHandle modelHandle = {};
+    ModelHandle modelHandle = { };
 };
 
 
 // SDL_GPUにそのまま渡すための頂点構造体
-struct Vertex
+struct VertexAttribute
 {
     float position[3] = {0.0f, 0.0f, 0.0f};
     float normal[3] = {0.0f, 0.0f, 0.0f};
     float texcoord[2] = {0.0f, 0.0f};
 };
 
+
+
 struct Mesh
 {
-    std::vector<Vertex> vertices = {};
+    std::vector<VertexAttribute> vertices;
     std::vector<uint32_t> indices = {};
     unsigned int drawIndexCount = 0;
     SDL_GPUBuffer* vertexBuffer = nullptr;
@@ -127,7 +146,7 @@ struct ShaderFile
 
 struct ModelFile
 {
-    const std::string path = "";
+    std::string path = "";
     Mesh mesh = {};
     bool isUploaded = false; // push to GPU
     std::vector<TextureHandle> textureHandles = {};
@@ -315,7 +334,7 @@ void BuildMesh(Mesh *const mesh_out,const aiMesh& mesh)
 
     for(unsigned int i = 0; i < mesh.mNumVertices; i++)
     {
-        Vertex vertex = {};
+        VertexAttribute vertex = {};
 
         // Positions
         vertex.position[0] = mesh.mVertices[i].x;
@@ -374,13 +393,13 @@ void LoadMeshFromNode_Recursive(Mesh *const mesh_out,const aiScene &scene,const 
  * Load Model
  * */
 
-/*
-ModelHandle LoadModel(const std::string& path)
+
+Handle<Model> LoadModel(const char* path)
 {
     Assimp::Importer importer;
 
     // ロードオプション (フラグ) の指定
-    unsigned int flags =
+    const unsigned int flags =
     aiProcess_Triangulate |             // ポリゴンをすべて三角形に変換
     // aiProcess_GenNormals |              // 法線がない場合、自動生成
     aiProcess_CalcTangentSpace |        // 接線（Tangent/Bitangent）を計算
@@ -389,44 +408,39 @@ ModelHandle LoadModel(const std::string& path)
 //    aiProcess_JoinIdenticalVertices;    // 重複頂点を結合して法線を共有させる// 画像の上下反転（必要に応じて）
 
     const aiScene* scene = importer.ReadFile(path,flags);
+    assert( (scene != NULL) && importer.GetErrorString());
 
     // Error check
-    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
+    if ( (!scene) || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || (!scene->mRootNode) )
     {
-        SDL_Log("Assimp error:  %s",importer.GetErrorString());
+        SDL_Log("Assimp Error:  %s",importer.GetErrorString());
         SDL_Quit();
     }
 
+    modelFiles.emplace_back();
+    modelFiles.back().path = path;
 
-//    LoadMeshFromNode_Recursive(&Resource::modelFiles.back().mesh,*scene,*scene->mRootNode);
-//    std::cout<<Resource::modelFiles.back().mesh.vertices.size()<<" vertices loaded from model: "<<path<<std::endl;
-    // SDL_Log("Meshs: %d",(int)mesh.vertices.size());
+    LoadMeshFromNode_Recursive(&modelFiles.back().mesh,*scene,*scene->mRootNode);
 
-    //
-    // // Material
-    // std::vector<TextureHandle> textureHandles;
-    // for(unsigned int i = 0; i < scene->mNumMeshes; i++)
-    // {
-    //     aiMesh* mesh = scene->mMeshes[i];
-    //     unsigned int materialIndex = mesh->mMaterialIndex;
-    //
-    //     if (materialIndex < scene->mNumMaterials)
-    //     {
-    //         aiMaterial* material = scene->mMaterials[materialIndex];
-    //         // LoadTextureFromMaterial(material,scene,path);
-    //     }
-    // }
+    // Material
 
+    /*
+    std::vector<TextureHandle> textureHandles;
+    for(unsigned int i = 0; i < scene->mNumMeshes; i++)
+    {
+        aiMesh* mesh = scene->mMeshes[i];
+        unsigned int materialIndex = mesh->mMaterialIndex;
 
-    //SDL_Log("Model index conut: %u",(uint)outMeshes.at(0).indices.size());
+        if(materialIndex < scene->mNumMaterials)
+        {
+            //aiMaterial* material = scene->mMaterials[materialIndex];
+        }
+    }
+    */
 
-    // uint32_t id = Resource::SetModelFile(path,outMeshes);   // Why return vector<>.size() ?
-    //
-
-    return ModelHandle{(uint32_t)Resource::modelFiles.size()};
+    return Handle<Model>(modelFiles.size() - 1);
 }
 
-*/
 
 SDL_GPUSampler* CreateSampler()
 {
@@ -450,11 +464,7 @@ SDL_GPUSampler* CreateSampler()
     };
 
     SDL_GPUSampler* sampler = SDL_CreateGPUSampler(device, &samplerInfo);
-
-    if(!sampler)
-    {
-        SDL_Log("サンプラーの作成に失敗: %s", SDL_GetError());
-    }
+    assert((sampler != NULL) && SDL_GetError());
 
     return sampler;
 }
@@ -542,150 +552,146 @@ TextureHandle LoadTexture(const char* filePath)
 */
 
 
-//
-// void UploadVertex(ModelHandle modelHandle)
-// {
-//     Resource::ModelFile &model = Resource::GetModel(modelHandle);
-//
-//
-//     if(model.isUploaded)
-//     {
-//         SDL_Log("Model already uploaded: %s",model.path.c_str());
-//         return;
-//     }
-//
-//
-//     { // index buffer
-//
-//         // 2. インデックスバッファの作成
-//         SDL_GPUBufferCreateInfo bufferInfo = { };
-//
-//         bufferInfo.size = sizeof(model.mesh.indices.at(0)) * model.mesh.indices.size();
-//         bufferInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;
-//
-//         model.mesh.indexBuffer = SDL_CreateGPUBuffer(device,&bufferInfo);
-//
-//         SDL_GPUTransferBufferCreateInfo transferInfo;
-//         SDL_zero(transferInfo);
-//         transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-//         transferInfo.size = sizeof(model.mesh.indices.at(0)) * model.mesh.indices.size();
-//
-//         SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
-//
-//         // データを転送バッファにマップしてコピー
-//         void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
-//         SDL_memcpy(dataPointer,model.mesh.indices.data(),sizeof(model.mesh.indices.at(0)) * model.mesh.indices.size());
-//         SDL_UnmapGPUTransferBuffer(device,transferBuffer);
-//
-//         // コマンドバッファを介してアップロードを実行
-//         SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
-//         SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
-//
-//         SDL_GPUTransferBufferLocation location = { };
-//         location.transfer_buffer = transferBuffer;
-//         location.offset = 0;
-//
-//         SDL_GPUBufferRegion indexCopyDescription = { };
-//         indexCopyDescription.size = sizeof(model.mesh.indices.at(0)) * model.mesh.indices.size();
-//         indexCopyDescription.offset = 0;
-//         indexCopyDescription.buffer = model.mesh.indexBuffer;
-//
-//         SDL_UploadToGPUBuffer(copyPass,&location,&indexCopyDescription,false);
-//
-//         SDL_EndGPUCopyPass(copyPass);
-//
-//         if(SDL_SubmitGPUCommandBuffer(command) == false)
-//         {
-//             SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         SDL_WaitForGPUIdle(device);
-//
-//         SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
-//     }
-//
-//     { // vertex buffer
-//
-//         SDL_GPUBufferCreateInfo bufferInfo;
-//         SDL_zero(bufferInfo);
-//
-//         SDL_GPUTransferBufferCreateInfo transferInfo;
-//         SDL_zero(transferInfo);
-//
-//         bufferInfo.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-//         bufferInfo.size = sizeof(model.mesh.vertices.at(0)) * model.mesh.vertices.size();
-//
-//         model.mesh.vertexBuffer = SDL_CreateGPUBuffer(device,&bufferInfo);
-//
-//         transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-//         transferInfo.size = sizeof(model.mesh.vertices.at(0)) * model.mesh.vertices.size();
-//
-//         SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
-//         void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
-//
-//         SDL_memcpy(dataPointer,model.mesh.vertices.data(),sizeof(model.mesh.vertices.at(0)) * model.mesh.vertices.size());
-//         SDL_UnmapGPUTransferBuffer(device,transferBuffer);
-//         SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
-//         SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
-//
-//         SDL_GPUTransferBufferLocation locationBuffer = { };
-//         locationBuffer.transfer_buffer = transferBuffer;
-//         locationBuffer.offset = 0;
-//
-//         SDL_GPUBufferRegion regionBuffer = { };
-//         regionBuffer.buffer = model.mesh.vertexBuffer;
-//         regionBuffer.offset = 0;
-//         regionBuffer.size = sizeof(model.mesh.vertices.at(0)) * model.mesh.vertices.size();
-//
-//         SDL_UploadToGPUBuffer(copyPass,&locationBuffer,&regionBuffer,false);
-//         SDL_EndGPUCopyPass(copyPass);
-//
-//         if(SDL_SubmitGPUCommandBuffer(command) == false)
-//         {
-//             SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         SDL_WaitForGPUIdle(device);
-//         SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
-//     }
-//
-// //        SDL_Log("Uploading mesh with %zu vertices and %zu indices",mesh.vertices.size(),mesh.indices.size());
-//
-//     model.mesh.drawIndexCount = model.mesh.indices.size();
-//     model.mesh.indices.clear();
-//     model.mesh.vertices.clear();
-//
-//     model.isUploaded = true;
-//     //
-//     // if((Resource::GetModel(modelHandle)->meshes.at(0).indexBuffer == nullptr) || (Resource::GetModel(modelHandle)->meshes.at(0).vertexBuffer == nullptr))
-//     // {
-//     //     SDL_Log("   Uploading error");
-//     //     SDL_Quit();
-//     // }
-// }
-//
 
-
-/*
-bool UploadModel(ModelHandle modelHandle)
+void UploadVertex(const Handle<Model> &handle)
 {
-    Resource::ModelFile &model = Resource::GetModel(modelHandle);
+    ModelFile *const model = &modelFiles.at(handle.id);
 
-    //SDL_Log("model: %d",(int)model.mesh.vertices.size());
-    if(model.isUploaded)
-    {
-        return true;
+
+    { // index buffer
+
+        // 2. インデックスバッファの作成
+        SDL_GPUBufferCreateInfo bufferInfo = { };
+        SDL_zero(bufferInfo);
+        bufferInfo.size = sizeof(model->mesh.indices.at(0)) * model->mesh.indices.size();
+        bufferInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;
+
+        model->mesh.indexBuffer = SDL_CreateGPUBuffer(device,&bufferInfo);
+        assert((model->mesh.indexBuffer != NULL) && SDL_GetError());
+
+        SDL_GPUTransferBufferCreateInfo transferInfo;
+        SDL_zero(transferInfo);
+        transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+        transferInfo.size = sizeof(model->mesh.indices.at(0)) * model->mesh.indices.size();
+
+        SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
+        assert((transferBuffer != NULL) && SDL_GetError());
+
+        // データを転送バッファにマップしてコピー
+        void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
+        assert((dataPointer != NULL) && SDL_GetError());
+
+        SDL_memcpy(dataPointer,model->mesh.indices.data(),sizeof(model->mesh.indices.at(0)) * model->mesh.indices.size());
+        SDL_UnmapGPUTransferBuffer(device,transferBuffer);
+
+        // コマンドバッファを介してアップロードを実行
+        SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
+        assert((command != NULL) && SDL_GetError());
+
+        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
+
+        assert((copyPass != NULL) && SDL_GetError());
+
+        SDL_GPUTransferBufferLocation location = { };
+        SDL_zero(location);
+        location.transfer_buffer = transferBuffer;
+        location.offset = 0;
+
+        SDL_GPUBufferRegion indexCopyDescription = { };
+        SDL_zero(indexCopyDescription);
+        indexCopyDescription.size = sizeof(model->mesh.indices.at(0)) * model->mesh.indices.size();
+        indexCopyDescription.offset = 0;
+        indexCopyDescription.buffer = model->mesh.indexBuffer;
+
+        SDL_UploadToGPUBuffer(copyPass,&location,&indexCopyDescription,false);
+
+        SDL_EndGPUCopyPass(copyPass);
+
+        if(SDL_SubmitGPUCommandBuffer(command) == false)
+        {
+            SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
+            SDL_Quit();
+        }
+
+        SDL_WaitForGPUIdle(device);
+
+        SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
     }
 
-//    SDL_Log("Uploading model: %s",model->path.c_str());
+    { // vertex buffer
 
-    UploadVertex(modelHandle);
+        SDL_GPUBufferCreateInfo bufferInfo;
+        SDL_zero(bufferInfo);
 
-    return true;
+        SDL_GPUTransferBufferCreateInfo transferInfo;
+        SDL_zero(transferInfo);
+
+        bufferInfo.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+        bufferInfo.size = sizeof(model->mesh.vertices.at(0)) * model->mesh.vertices.size();
+
+        model->mesh.vertexBuffer = SDL_CreateGPUBuffer(device,&bufferInfo);
+
+        transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+        transferInfo.size = sizeof(model->mesh.vertices.at(0)) * model->mesh.vertices.size();
+
+        SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
+        void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
+
+        SDL_memcpy(dataPointer,model->mesh.vertices.data(),sizeof(model->mesh.vertices.at(0)) * model->mesh.vertices.size());
+        SDL_UnmapGPUTransferBuffer(device,transferBuffer);
+        SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
+        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
+
+        SDL_GPUTransferBufferLocation locationBuffer = { };
+        SDL_zero(locationBuffer);
+        locationBuffer.transfer_buffer = transferBuffer;
+        locationBuffer.offset = 0;
+
+        SDL_GPUBufferRegion regionBuffer = { };
+        SDL_zero(regionBuffer);
+        regionBuffer.buffer = model->mesh.vertexBuffer;
+        regionBuffer.offset = 0;
+        regionBuffer.size = sizeof(model->mesh.vertices.at(0)) * model->mesh.vertices.size();
+
+        SDL_UploadToGPUBuffer(copyPass,&locationBuffer,&regionBuffer,false);
+        SDL_EndGPUCopyPass(copyPass);
+
+        bool flag = SDL_SubmitGPUCommandBuffer(command);
+        assert(flag && SDL_GetError());
+
+
+        flag = SDL_WaitForGPUIdle(device);
+        assert(flag && SDL_GetError());
+
+        SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
+    }
+
+
+    model->mesh.drawIndexCount = model->mesh.indices.size();
+
+    // model->mesh.indices.clear();
+    // model->mesh.vertices.clear();
+
+
+    model->isUploaded = true;
 }
-*/
+
+
+
+
+void UploadModel(const Handle<Model> &handle)
+{
+    ModelFile *const model = &modelFiles.at(handle.id);
+
+    if(model->isUploaded == false)
+    {
+        UploadVertex(handle);
+    }
+
+
+
+}
+
 
 // eulerAngles is degrees
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
@@ -866,41 +872,6 @@ void LoadFile(std::string *source_out,const char* path)
 }
 
 
-
-void ReflectVertexInputs(const Uint8 &spirv_code,const size_t &size_in_bytes)
-{
-    assert( ((size_in_bytes % 4) == 0) && "Error: SPIR-V size is not a multiple of 4 bytes.");
-
-    // 2. uint32_t* にキャストして要素数を計算
-    const uint32_t* spirv_data = reinterpret_cast<const uint32_t*>(spirv_code);
-    size_t word_count = size_in_bytes / sizeof(uint32_t);
-
-
-
-    std::cout << "SPIR-V Word Count: " << size_in_bytes << std::endl;
-    spirv_cross::Compiler compiler(spirv_data,size_in_bytes);
-
-    std::cout << "SPIR-V Word Count: " << word_count << std::endl;
-    spirv_cross::ShaderResources resources = compiler.get_shader_resources();
-
-    for (const auto& resource : resources.stage_inputs)
-    {
-        // セマンティクスやロケーション番号
-        uint32_t location = compiler.get_decoration(resource.id, spv::DecorationLocation);
-
-        // データ型情報の取得
-        const auto& type = compiler.get_type(resource.type_id);
-
-        // 例: float4, float2 など
-        uint32_t vecsize = type.vecsize;
-
-        // 変数名 (HLSL上の名前)
-        std::string name = resource.name;
-
-         std::cout<<"Vertex Input - Location: " << location << ", Name: " << name << ", VecSize: " << vecsize << std::endl;
-    }
-}
-
 SDL_GPUShader *const CreateShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage)
 {
     SDL_GPUShader* program = NULL;
@@ -968,60 +939,60 @@ SDL_GPUShader *const CreateShader(SDL_ShaderCross_GraphicsShaderMetadata *const 
     return program;
 }
 
-// User Side
-/*
-Handle<Pipeline> CreatePipelineState(const char* path)
+Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &state)
 {
-    std::string fileData;
-    LoadFile(&fileData,path);
-
-    SDL_GPUShader *const vertexShader = LoadShader(fileData,ShaderStage::Vertex);
-    SDL_GPUShader *const fragmentShader = LoadShader(fileData,ShaderStage::Fragment);
-
+    ShaderFile &shader = shaders.at(handle.id);
 
     SDL_GPUVertexAttribute attribute_desc[3];
     SDL_GPUVertexBufferDescription buffer_desc[1];
 
+    // Vertex attribute descriptions
+    SDL_zero(buffer_desc[0]);
     buffer_desc[0].slot = 0;
     buffer_desc[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
     buffer_desc[0].instance_step_rate = 0;
-    buffer_desc[0].pitch = sizeof(float) * 8; // one vertex consists of 5 floats (X, Y, Z, U, V)
+    buffer_desc[0].pitch = sizeof(float) * 8; // one vertex consists of 8 floats (X, Y, Z, U, V, NormalX, NormalY, NormalZ)
 
     // position attribute
+    SDL_zero(attribute_desc[0]);
     attribute_desc[0].location = 0;
     attribute_desc[0].buffer_slot = 0;
     attribute_desc[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
     attribute_desc[0].offset = 0;
 
     // normalize attribute
+    SDL_zero(attribute_desc[1]);
     attribute_desc[1].location = 1;
     attribute_desc[1].buffer_slot = 0;
     attribute_desc[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
     attribute_desc[1].offset = sizeof(float) * 3;
 
     // uv attribute
+    SDL_zero(attribute_desc[2]);
     attribute_desc[2].location = 2;
     attribute_desc[2].buffer_slot = 0;
     attribute_desc[2].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
     attribute_desc[2].offset = sizeof(float) * 6;
 
+    // Vertex input state from the descriptions
     SDL_GPUVertexInputState vertex_input_state;
+    SDL_zero(vertex_input_state);
     vertex_input_state.vertex_buffer_descriptions = buffer_desc;
     vertex_input_state.num_vertex_buffers = 1;
     vertex_input_state.vertex_attributes = attribute_desc;
-    vertex_input_state.num_vertex_attributes = 3;
+    vertex_input_state.num_vertex_attributes = 3;   // attribute type count : position and uv and normal
 
     SDL_GPUGraphicsPipelineCreateInfo pipeline_info;
     SDL_zero(pipeline_info);
 
-    // shader program setting
-    pipeline_info.vertex_shader = (SDL_GPUShader*)vertexShader;
-    pipeline_info.fragment_shader = (SDL_GPUShader*)fragmentShader;
+    // Shader program set
+    pipeline_info.vertex_shader = (SDL_GPUShader*)shader.vertexProgram;
+    pipeline_info.fragment_shader = (SDL_GPUShader*)shader.fragmentProgram;
 
     SDL_GPUColorTargetDescription color_target_desc;
     SDL_zero(color_target_desc);
 
-    color_target_desc.blend_state.enable_blend = false;
+    color_target_desc.blend_state.enable_blend = false; // Alpha blend
     color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device,window);
 
     pipeline_info.target_info.color_target_descriptions = &color_target_desc;
@@ -1029,20 +1000,16 @@ Handle<Pipeline> CreatePipelineState(const char* path)
     pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pipeline_info.vertex_input_state = vertex_input_state;
     pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
+    // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
 
-    // Culling
-
-   // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
     pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
     SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
+    assert(pipeline != NULL && SDL_GetError());
 
-//    pipelineStates.push_back(PipelineState{pipeline,vertexShader,fragmentShader});
+    pipelines.emplace_back(Pipeline{pipeline});
 
-    uint32_t p = (uint32_t)(pipelineStates.size() - 1);
-    return Handle<Pipeline>((uint32_t)(0));
-
+    return Handle<Pipeline>((uint32_t)(pipelines.size() - 1));
 }
-*/
 
 
 
@@ -1054,7 +1021,7 @@ Handle<Shader> LoadShader(const char* path)
     ShaderMetadata vertexMetadata = { };
     ShaderMetadata fragmentMetadata = { };
     SDL_GPUShader *const vertexShader = CreateShader(&vertexMetadata,fileData,ShaderStage::Vertex);
-    SDL_GPUShader *const fragmentShader = CreateShader(&fragmentMetadata,fileData,ShaderStage::Vertex);
+    SDL_GPUShader *const fragmentShader = CreateShader(&fragmentMetadata,fileData,ShaderStage::Fragment);
 
     shaders.emplace_back(ShaderFile{vertexShader,vertexMetadata,fragmentShader,fragmentMetadata,std::string(path)});
 
