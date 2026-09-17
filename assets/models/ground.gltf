@@ -20,7 +20,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Plane.001",
+			"name":"Plane.003",
 			"primitives":[
 				{
 					"attributes":{
@@ -39,14 +39,14 @@
 			"componentType":5126,
 			"count":4,
 			"max":[
-				150,
+				1.5,
 				0,
-				150
+				1.5
 			],
 			"min":[
-				-150,
+				-1.5,
 				0,
-				-150
+				-1.5
 			],
 			"type":"VEC3"
 		},

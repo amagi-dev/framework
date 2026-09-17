@@ -12,12 +12,15 @@ int main()
 
     PipelineHandle pipelineHandle = CreatePipeline(shaderHandle,PipelineStateFlags::None);
 
-    ModelHandle modelHandle = LoadModel("assets/models/sphere_list.gltf");
-    // ModelHandle modelHandle = LoadModel("assets/models/object.gltf");
+    // ModelHandle modelHandle = LoadModel("assets/models/sphere_list.gltf");
+    ModelHandle modelHandle = LoadModel("assets/models/ground.gltf");
+    ModelHandle cubeHandle = LoadModel("assets/models/cube.gltf");
+
     UploadModel(modelHandle);
+    UploadModel(cubeHandle);
 
 
-    Camera camera(glm::vec3(0,20,-8),glm::vec3(0,0,-1));
+    Camera camera(glm::vec3(0,10,-10),glm::vec3(0,0,0));
 
 
 
@@ -34,14 +37,14 @@ int main()
     };
 
 
+    // ground
     VertexUniform vertex;
-    vertex.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,45,45),glm::vec3(1,1,1));
+    vertex.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(20,1,20));
     vertex.viewProjection = camera.getViewProjection();
 
+
     FragmentUniform fragment;
-    fragment.color = glm::vec3(1,0,0);
-
-
+    fragment.color = glm::vec3(0,0.4,0);
 
     UniformBuffer vertexBuffer;
     UniformBuffer fragmentBuffer;
@@ -52,6 +55,24 @@ int main()
     fragmentBuffer.data = &fragment;
     fragmentBuffer.size = sizeof(FragmentUniform);
 
+
+    // cube
+    VertexUniform vertexCube;
+    vertexCube.model = GetModelMatrix(glm::vec3(0,0,-4),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    vertexCube.viewProjection = camera.getViewProjection();
+
+    FragmentUniform fragmentCube;
+    fragmentCube.color = glm::vec3(1,0,1);
+
+    UniformBuffer cubeBuffer_Vertex;
+    UniformBuffer cubeBuffer_Fragment;
+
+    cubeBuffer_Vertex.data = &vertexCube;
+    cubeBuffer_Vertex.size = sizeof(VertexUniform);
+
+    cubeBuffer_Fragment.data = &fragmentCube;
+    cubeBuffer_Fragment.size = sizeof(FragmentUniform);
+
     CommandBuffer commandBuffer(pipelineHandle,CommandBuffer::RenderType::Default);
 
 
@@ -60,6 +81,7 @@ int main()
 
     float time = SDL_GetTicks() * 0.001f;
     preTime = time;
+
     while(ShouldClose() == false)
     {
 
@@ -69,15 +91,13 @@ int main()
         angle += 30.0f * deltaTime;
 
         angle = glm::mod(angle,360.0f);
-        vertex.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,angle,angle),glm::vec3(1,1,1));
-        vertex.viewProjection = camera.getViewProjection();
-
 
 
         commandBuffer.Clear();
         commandBuffer.Begin();
 
             commandBuffer.Record(modelHandle,vertexBuffer,fragmentBuffer);
+            commandBuffer.Record(cubeHandle,cubeBuffer_Vertex,cubeBuffer_Fragment);
 
         commandBuffer.End();
         commandBuffer.Submit();

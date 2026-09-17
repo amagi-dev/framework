@@ -49,7 +49,7 @@ public:
         this->target = target;
 
         projection = glm::perspective(glm::radians(90.0f),aspectRatio,0.1f,1000.0f);
-        projection[1][1] *= -1; // Flip Y for SDL3 gpu
+        //projection[1][1] *= -1; // Flip Y for SDL3 gpu
 
         view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
     }

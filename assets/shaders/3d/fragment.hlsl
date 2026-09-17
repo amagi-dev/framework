@@ -26,7 +26,9 @@ cbuffer UniformFragment : register(b0, space3)
 VS_OUTPUT Vertex_Main(VS_INPUT input)
 {
     float4 vertexPosition = float4(input.position,1.0);
-    float4 clipPosition = mul(viewProjectionMatrix,vertexPosition);      // Transform to clip space
+    float4 worldPosition = mul(modelMatrix,vertexPosition);
+    float4 clipPosition = mul(viewProjectionMatrix,worldPosition);
+
 
     VS_OUTPUT output = (VS_OUTPUT)0;
     output.position = clipPosition;
