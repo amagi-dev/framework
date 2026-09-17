@@ -60,31 +60,6 @@ struct TextureHandle
 };
 
 
-struct ModelHandle
-{
-    uint32_t id = 0;
-};
-
-
-struct RenderData
-{
-    std::vector<TextureHandle> textureBinds = { };
-
-    struct Matrix
-    {
-        glm::mat4 model = glm::mat4(1.0f);
-        glm::mat4 view = glm::mat4(1.0f);
-        glm::mat4 projection = glm::mat4(1.0f);
-        glm::mat4 viewProjection = glm::mat4(1.0f);
-
-        glm::mat4 modelNormal = glm::mat4(1.0f);
-    };
-
-    Matrix matrix = { };
-
-    ModelHandle modelHandle = { };
-};
-
 
 // SDL_GPUにそのまま渡すための頂点構造体
 struct VertexAttribute
@@ -121,7 +96,7 @@ using ShaderMetadata = SDL_ShaderCross_GraphicsShaderMetadata;
 
 struct Pipeline
 {
-    SDL_GPUGraphicsPipeline *const program = NULL;
+    SDL_GPUGraphicsPipeline *program = NULL;
 };
 
 struct TextureFile
@@ -732,7 +707,7 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
     // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
     rotation = qY * qX * qZ;    // Unity style
 
-    glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
+    // glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
     glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
     glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
 
@@ -743,6 +718,130 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 
     return glm::mat4(normalMatrix3x3);
 }
+
+
+
+CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type) : type(type)
+{
+    pipeline = pipelines.at(handle.id).program;
+
+    SDL_zero(renderPass);
+    SDL_zero(commandList);
+    SDL_zero(swapchainTexture);
+}
+
+void CommandBuffer::Clear()
+{
+
+    commandList = SDL_AcquireGPUCommandBuffer(device);
+    assert((commandList != NULL) && SDL_GetError());
+
+    //Rendering skip
+    if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,window,&swapchainTexture,NULL,NULL) == false)
+    {
+        SDL_Log("Failed to acquire swapchain texture: %s", SDL_GetError());
+        return;
+    }
+
+    // Rendering skip
+    if(swapchainTexture == NULL)
+    {
+        SDL_Log("Swapchain texture is NULL.");
+        return;
+    }
+}
+
+void CommandBuffer::Begin()
+{
+    SDL_GPUColorTargetInfo colorTargetInfo = {0};
+    SDL_zero(colorTargetInfo);
+
+    colorTargetInfo.texture = swapchainTexture;
+    colorTargetInfo.clear_color.r = 0.0f;
+    colorTargetInfo.clear_color.g = 0.0f;
+    colorTargetInfo.clear_color.b = 0.0f;
+    colorTargetInfo.clear_color.a = 1.0f;
+    colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+    colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;
+
+    renderPass = SDL_BeginGPURenderPass(commandList,&colorTargetInfo,1,NULL);
+    if(renderPass == NULL)
+    {
+        SDL_Log("Failed to begin render pass: %s", SDL_GetError());
+        return;
+    }
+
+    SDL_BindGPUGraphicsPipeline(renderPass,pipeline);
+}
+
+void CommandBuffer::End()
+{
+    SDL_EndGPURenderPass(renderPass);
+}
+
+void CommandBuffer::Record(const ModelHandle &model,const UniformBuffer &vertexBuffer,const UniformBuffer &fragmentBuffer)
+{
+    ModelFile &modelFile = modelFiles.at(model.id);
+
+    // Index
+    SDL_GPUBufferBinding indexBinding = {};
+    SDL_zero(indexBinding);
+    indexBinding.buffer = modelFile.mesh.indexBuffer;
+    indexBinding.offset = 0;
+    SDL_BindGPUIndexBuffer(renderPass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_32BIT);
+
+    // Vertex
+    SDL_GPUBufferBinding vertexBinding = {};
+    SDL_zero(vertexBinding);
+    vertexBinding.buffer = modelFile.mesh.vertexBuffer;
+    vertexBinding.offset = 0;
+    SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
+
+    // Uniform
+    SDL_PushGPUVertexUniformData(commandList,0,vertexBuffer.data,vertexBuffer.size); //worldviewprojection matrix
+    SDL_PushGPUFragmentUniformData(commandList,0,fragmentBuffer.data,fragmentBuffer.size); //color
+
+
+
+    // Image
+    //             for(const auto& textureHandle : data.textureBinds)
+    //             {
+    //                 size_t counter = (&textureHandle - &data.textureBinds[0]);
+    //                 const auto& textureFile = Resource::GetTexture(textureHandle);
+    //                 SDL_GPUTextureSamplerBinding textureBinding = textureFile.textureBind;
+    //                 SDL_BindGPUFragmentSamplers(renderPass,counter,&textureBinding,counter + 1); //0から順に１個バインドする
+    //                 //SDL_BindGPUFragmentSamplers(renderPass,i,&textureBinding,i + 1); //0から順に１個バインドする
+    //             }
+
+
+    SDL_DrawGPUIndexedPrimitives(renderPass,modelFile.mesh.drawIndexCount,1,0,0,0);
+}
+
+
+void CommandBuffer::Submit()
+{
+    SDL_SubmitGPUCommandBuffer(commandList);
+}
+
+// HACK: invalid return value
+int GetShaderVertexInput(const ShaderHandle &handle)
+{
+    const ShaderFile &shaderFile = shaders.at(handle.id);
+
+    for(int i = 0; i < shaderFile.vertexMeta.num_inputs; i++)
+    {
+        const SDL_ShaderCross_IOVarMetadata *input = &shaderFile.vertexMeta.inputs[i];
+
+        std::cout<<"Input " << i << ": name = " << input->name << ", size = " << input->vector_size << std::endl;
+    }
+
+    return 0;
+}
+
+
+
+
+
 //
 // void RecordCommand(const std::vector<RenderData> &renderDatas,const PipelineStateHandle &pipeline)
 // {

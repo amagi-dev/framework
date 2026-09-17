@@ -29,7 +29,6 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
     float4 clipPosition = mul(viewProjectionMatrix,vertexPosition);      // Transform to clip space
 
     VS_OUTPUT output = (VS_OUTPUT)0;
-
     output.position = clipPosition;
 
     return output;
@@ -39,6 +38,7 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
 float4 Fragment_Main(VS_OUTPUT input) : SV_Target
 {
     //float4 fragColor = float4(1,1,1,1.0); // Set alpha to 1.0 (fully opaque)
+    //
     float4 fragColor = float4(color,1.0); // Set alpha to 1.0 (fully opaque)
     return fragColor;
 

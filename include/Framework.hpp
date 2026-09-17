@@ -1,4 +1,5 @@
 #include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_render.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -98,17 +99,6 @@ enum PipelineStateFlags : uint32_t
     Draw_Point      = 1 << 8, // 0x100
     Draw_Mask       = Draw_Triangle | Draw_Line | Draw_Point // クリア用
 };
-
-class CommandBuffer
-{
-public:
-    CommandBuffer()
-    {
-
-    }
-
-};
-
 struct Shader;
 struct Pipeline;
 struct Model;
@@ -121,6 +111,57 @@ struct Handle
 };
 
 
+
+using ShaderHandle = Handle<Shader>;
+using ModelHandle = Handle<Model>;
+using PipelineHandle = Handle<Pipeline>;
+
+struct UniformBuffer
+{
+    void* data;
+    size_t size;
+};
+
+
+
+class CommandBuffer
+{
+public:
+
+    enum class RenderType
+    {
+        Shadow,
+        Default,
+        AlphaBlend
+    };
+
+    CommandBuffer(const PipelineHandle &handle,const RenderType &type);
+
+    void Clear();
+
+
+    void Begin();
+    void Record(const ModelHandle &model,const UniformBuffer &vertexBuffer,const UniformBuffer &fragmentBuffer);
+    void End();
+
+    void Submit();
+    const RenderType type;
+
+private:
+    SDL_GPUCommandBuffer * commandList = NULL;
+    SDL_GPUTexture* swapchainTexture = NULL;
+    SDL_GPURenderPass* renderPass = NULL;
+    SDL_GPUGraphicsPipeline *pipeline = NULL;
+
+    bool valid = false;
+};
+
+int GetShaderVertexInput(const ShaderHandle &handle);
+
+
+glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
+
+glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 
 Handle<Shader> LoadShader(const char* path);
 Handle<Model> LoadModel(const char* path);

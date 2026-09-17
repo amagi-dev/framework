@@ -16,14 +16,14 @@ struct VS_OUTPUT
 cbuffer UniformBuffer : register(b0, space1)
 {
     float4x4 modelMatrix;
-    float4x4 viewMatrix;
-    float4x4 projectionMatrix;
+    //float4x4 viewMatrix;
+    //float4x4 projectionMatrix;
     float4x4 viewProjectionMatrix;
     float4x4 normalMatrix;
 };
 
-// Lighting parameters
-cbuffer LightBuffer : register(b1, space1)
+// Fragment
+cbuffer LightBuffer : register(b0, space3)
 {
     float3 direction;        // direction *world space
     float  padding0;
@@ -73,7 +73,7 @@ float4 Fragment_Main(VS_OUTPUT input) : SV_Target
 
     float3 result = diffuse;
 
-    //return float4(result, 1.0);
+    return float4(result, 1.0);
 
-    return float4(N * 0.5 + 0.5, 1.0);
+    //return float4(N * 0.5 + 0.5, 1.0);    //debug
 }
