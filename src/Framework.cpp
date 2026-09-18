@@ -1242,23 +1242,19 @@ void Init(const glm::ivec2 windowSize,const char* windowTitle)
 
 
 
-    // 1. バージョンチェック & コンテキストの作成（必ず一番最初！）
     IMGUI_CHECKVERSION();
     ImGuiContext *context = ImGui::CreateContext();
-    ImGui::SetCurrentContext(context); // ※CreateContext内で自動設定されるため本来は省略可能
+    ImGui::SetCurrentContext(context);
 
-    // 2. IOの取得（CreateContext の後なら安全に呼び出せる）
-    ImGuiIO& io = ImGui::GetIO(); (void)io;
-
+    ImGuiIO& io = ImGui::GetIO();
     ImGui_ImplSDL3_InitForSDLGPU(window);
+    io.FontGlobalScale = 2.0f;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-    // 3. SDLGPU3 InitInfo に必要なポインタやフォーマットを設定
     ImGui_ImplSDLGPU3_InitInfo info = {};
-    info.Device = device; // 事前に作成した SDL_GPUDevice*
+    info.Device = device;
     info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device, window);
 
-    // 4. プラットフォームとレンダラーの初期化
-    // ImGui_ImplSDL3_InitForSDLGPU(window);
     ImGui_ImplSDLGPU3_Init(&info);
 
 

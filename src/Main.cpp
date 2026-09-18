@@ -108,10 +108,11 @@ int main()
 
         angle = glm::mod(angle,360.0f);
 
-         ImGui_ImplSDLGPU3_NewFrame();
-         ImGui_ImplSDL3_NewFrame();
-
-         ImGui::NewFrame();
+        ImGui_ImplSDLGPU3_NewFrame();
+        ImGui_ImplSDL3_NewFrame();
+        ImGui::NewFrame();
+        ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_PassthruCentralNode;
+        ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockspace_flags);
 
              ImGui::Begin("Test");
              ImGui::Text("Hello, SDL3 GPU + ImGui!");
