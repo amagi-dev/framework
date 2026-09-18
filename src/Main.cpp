@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <SDL3/SDL.h>
+
 int main()
 {
 
@@ -13,68 +14,75 @@ int main()
     PipelineHandle pipelineHandle = CreatePipeline(shaderHandle,PipelineStateFlags::None);
 
     // ModelHandle modelHandle = LoadModel("assets/models/sphere_list.gltf");
-    ModelHandle modelHandle = LoadModel("assets/models/ground.gltf");
+    ModelHandle groundHandle = LoadModel("assets/models/ground.gltf");
     ModelHandle cubeHandle = LoadModel("assets/models/cube.gltf");
 
-    UploadModel(modelHandle);
+    UploadModel(groundHandle);
     UploadModel(cubeHandle);
 
 
-    Camera camera(glm::vec3(0,10,-10),glm::vec3(0,0,0));
+    Camera camera(glm::vec3(0,20,-5),glm::vec3(0,0,0));
 
 
+    // ground
 
-    struct VertexUniform
+    struct GroundVertex
     {
         glm::mat4 model;
         glm::mat4 viewProjection;
     };
 
-    struct FragmentUniform
+    struct GroundFragment
     {
         glm::vec3 color;
         float padding;
     };
 
+    GroundVertex vertexGround;
+    GroundFragment fragmentGround;
+    ShaderUniform uniformGround;
 
-    // ground
-    VertexUniform vertex;
-    vertex.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(20,1,20));
-    vertex.viewProjection = camera.getViewProjection();
+    vertexGround.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    vertexGround.viewProjection = camera.getViewProjection();
 
+    fragmentGround.color = glm::vec3(0,0.4,0);
 
-    FragmentUniform fragment;
-    fragment.color = glm::vec3(0,0.4,0);
+    uniformGround.vertex.data = &vertexGround;
+    uniformGround.vertex.size = sizeof(GroundVertex);
 
-    UniformBuffer vertexBuffer;
-    UniformBuffer fragmentBuffer;
-
-    vertexBuffer.data = &vertex;
-    vertexBuffer.size = sizeof(VertexUniform);
-
-    fragmentBuffer.data = &fragment;
-    fragmentBuffer.size = sizeof(FragmentUniform);
+    uniformGround.fragment.data = &fragmentGround;
+    uniformGround.fragment.size = sizeof(GroundFragment);
 
 
     // cube
-    VertexUniform vertexCube;
-    vertexCube.model = GetModelMatrix(glm::vec3(0,0,-4),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    struct CubeVertex
+    {
+        glm::mat4 model;
+        glm::mat4 viewProjection;
+    };
+
+    struct CubeFragment
+    {
+        glm::vec3 color;
+        float padding;
+    };
+
+    CubeVertex vertexCube;
+    CubeFragment fragmentCube;
+    ShaderUniform uniformCube;
+
+    vertexCube.model = GetModelMatrix(glm::vec3(0,4,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
     vertexCube.viewProjection = camera.getViewProjection();
 
-    FragmentUniform fragmentCube;
-    fragmentCube.color = glm::vec3(1,0,1);
+    fragmentCube.color = glm::vec3(0.4,0,0);
 
-    UniformBuffer cubeBuffer_Vertex;
-    UniformBuffer cubeBuffer_Fragment;
+    uniformCube.vertex.data = &vertexCube;
+    uniformCube.vertex.size = sizeof(CubeVertex);
 
-    cubeBuffer_Vertex.data = &vertexCube;
-    cubeBuffer_Vertex.size = sizeof(VertexUniform);
-
-    cubeBuffer_Fragment.data = &fragmentCube;
-    cubeBuffer_Fragment.size = sizeof(FragmentUniform);
+    uniformCube.fragment.data = &fragmentCube;
+    uniformCube.fragment.size = sizeof(CubeFragment);
 
     CommandBuffer commandBuffer(pipelineHandle,CommandBuffer::RenderType::Default);
-
 
     float angle = 0.0f;
     float preTime = 0.0f;
@@ -96,8 +104,9 @@ int main()
         commandBuffer.Clear();
         commandBuffer.Begin();
 
-            commandBuffer.Record(modelHandle,vertexBuffer,fragmentBuffer);
-            commandBuffer.Record(cubeHandle,cubeBuffer_Vertex,cubeBuffer_Fragment);
+            commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
+            commandBuffer.Record(groundHandle,uniformGround.vertex,uniformGround.fragment);
+//            commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
 
         commandBuffer.End();
         commandBuffer.Submit();

@@ -122,7 +122,11 @@ struct UniformBuffer
     size_t size;
 };
 
-
+struct ShaderUniform
+{
+    UniformBuffer vertex;
+    UniformBuffer fragment;
+};
 
 class CommandBuffer
 {
@@ -150,8 +154,11 @@ public:
 private:
     SDL_GPUCommandBuffer * commandList = NULL;
     SDL_GPUTexture* swapchainTexture = NULL;
+    SDL_GPUTexture* depthTexture = NULL;
     SDL_GPURenderPass* renderPass = NULL;
     SDL_GPUGraphicsPipeline *pipeline = NULL;
+
+    SDL_GPUDepthStencilState depthStencilState = { };
 
     bool valid = false;
 };

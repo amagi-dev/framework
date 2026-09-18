@@ -667,7 +667,6 @@ void UploadModel(const Handle<Model> &handle)
 
 }
 
-
 // eulerAngles is degrees
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
 {
@@ -720,10 +719,28 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 }
 
 
-
 CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type) : type(type)
 {
     pipeline = pipelines.at(handle.id).program;
+
+    SDL_zero(depthStencilState);
+    depthStencilState.enable_depth_test = true;               // 深度テストを有効化
+    depthStencilState.enable_depth_write = true;              // 深度バッファへの書き込みを許可
+    depthStencilState.compare_op = SDL_GPU_COMPAREOP_LESS;    // 手前（値が小さい）を優先
+
+    SDL_GPUTextureCreateInfo depth_texture_info = { };
+    SDL_zero(depth_texture_info);
+
+    depth_texture_info.type = SDL_GPU_TEXTURETYPE_2D;
+    depth_texture_info.format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT; // 一般的な24bit深度/8bitステンシル
+    depth_texture_info.width = 2560;
+    depth_texture_info.height = 1440;
+    depth_texture_info.layer_count_or_depth = 1;
+    depth_texture_info.num_levels = 1;
+    depth_texture_info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+    depthTexture = SDL_CreateGPUTexture(device,&depth_texture_info);
+    assert((depthTexture != NULL) && SDL_GetError());
 
     SDL_zero(renderPass);
     SDL_zero(commandList);
@@ -764,7 +781,17 @@ void CommandBuffer::Begin()
     colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
     colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;
 
-    renderPass = SDL_BeginGPURenderPass(commandList,&colorTargetInfo,1,NULL);
+    SDL_GPUDepthStencilTargetInfo depth_target_info = {};
+    SDL_zero(depth_target_info);
+    depth_target_info.texture = depthTexture;
+    depth_target_info.clear_depth = 1.0f;                   // 一番奥（1.0）で初期化
+    depth_target_info.load_op = SDL_GPU_LOADOP_CLEAR;
+    depth_target_info.store_op = SDL_GPU_STOREOP_DONT_CARE; // 描画結果を次回フレームに持ち越さない場合
+
+
+
+    renderPass = SDL_BeginGPURenderPass(commandList,&colorTargetInfo,1,&depth_target_info);
+
     if(renderPass == NULL)
     {
         SDL_Log("Failed to begin render pass: %s", SDL_GetError());
@@ -1094,16 +1121,24 @@ Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &sta
     color_target_desc.blend_state.enable_blend = false; // Alpha blend
     color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device,window);
 
+    SDL_GPUDepthStencilState depth_stencil_state = { };
+    depth_stencil_state.enable_depth_test = true;               // 深度テストを有効化
+    depth_stencil_state.enable_depth_write = true;              // 深度バッファへの書き込みを許可
+    depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;    // 手前（値が小さい）を優先
+
+    pipeline_info.depth_stencil_state = depth_stencil_state;
     pipeline_info.target_info.color_target_descriptions = &color_target_desc;
     pipeline_info.target_info.num_color_targets = 1;
     pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     pipeline_info.vertex_input_state = vertex_input_state;
+    pipeline_info.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT;
+    pipeline_info.target_info.has_depth_stencil_target = true;
     pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
     // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
 
     pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
     SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
-    assert(pipeline != NULL && SDL_GetError());
+    assert( (pipeline != NULL) && SDL_GetError());
 
     pipelines.emplace_back(Pipeline{pipeline});
 
