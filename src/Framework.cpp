@@ -13,6 +13,12 @@
 #include <SDL3_shadercross/SDL_shadercross.h>
 #include <spirv_cross/spirv_hlsl.hpp>
 
+#include "imgui.h"
+#include "backends/imgui_impl_sdlgpu3.h"
+#include "imgui_internal.h"
+
+#include "backends/imgui_impl_sdl3.h"
+
 #include <assimp/Importer.hpp>
 #include <assimp/light.h>
 #include <assimp/scene.h>
@@ -721,6 +727,14 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 
 CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type) : type(type)
 {
+    int width = 0;
+    int height = 0;
+    bool b = SDL_GetWindowSizeInPixels(window,&width,&height);
+    if(b == false)
+    {
+        SDL_Log("Failed to get window size: %s", SDL_GetError());
+        SDL_Quit();
+    }
     pipeline = pipelines.at(handle.id).program;
 
     SDL_zero(depthStencilState);
@@ -733,8 +747,8 @@ CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type
 
     depth_texture_info.type = SDL_GPU_TEXTURETYPE_2D;
     depth_texture_info.format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT; // 一般的な24bit深度/8bitステンシル
-    depth_texture_info.width = 2560;
-    depth_texture_info.height = 1440;
+    depth_texture_info.width = width;
+    depth_texture_info.height = height;
     depth_texture_info.layer_count_or_depth = 1;
     depth_texture_info.num_levels = 1;
     depth_texture_info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
@@ -788,7 +802,7 @@ void CommandBuffer::Begin()
     depth_target_info.load_op = SDL_GPU_LOADOP_CLEAR;
     depth_target_info.store_op = SDL_GPU_STOREOP_DONT_CARE; // 描画結果を次回フレームに持ち越さない場合
 
-
+    ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList);
 
     renderPass = SDL_BeginGPURenderPass(commandList,&colorTargetInfo,1,&depth_target_info);
 
@@ -803,6 +817,7 @@ void CommandBuffer::Begin()
 
 void CommandBuffer::End()
 {
+    ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),commandList,renderPass);
     SDL_EndGPURenderPass(renderPass);
 }
 
@@ -1138,6 +1153,7 @@ Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &sta
 
     pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
     SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
+
     assert( (pipeline != NULL) && SDL_GetError());
 
     pipelines.emplace_back(Pipeline{pipeline});
@@ -1176,7 +1192,8 @@ void Init(const glm::ivec2 windowSize,const char* windowTitle)
         SDL_Quit();
     }
 
-    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+    SDL_WindowFlags flags = 0;
+    //SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
     window = SDL_CreateWindow(windowTitle,windowSize.x,windowSize.y,flags);
 
     if (window == nullptr)
@@ -1225,6 +1242,28 @@ void Init(const glm::ivec2 windowSize,const char* windowTitle)
 
 
 
+    // 1. バージョンチェック & コンテキストの作成（必ず一番最初！）
+    IMGUI_CHECKVERSION();
+    ImGuiContext *context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context); // ※CreateContext内で自動設定されるため本来は省略可能
+
+    // 2. IOの取得（CreateContext の後なら安全に呼び出せる）
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+
+    ImGui_ImplSDL3_InitForSDLGPU(window);
+
+    // 3. SDLGPU3 InitInfo に必要なポインタやフォーマットを設定
+    ImGui_ImplSDLGPU3_InitInfo info = {};
+    info.Device = device; // 事前に作成した SDL_GPUDevice*
+    info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device, window);
+
+    // 4. プラットフォームとレンダラーの初期化
+    // ImGui_ImplSDL3_InitForSDLGPU(window);
+    ImGui_ImplSDLGPU3_Init(&info);
+
+
+
+
 }
 
 
@@ -1235,6 +1274,7 @@ bool ShouldClose()
 
     while(SDL_PollEvent(&event))
     {
+        ImGui_ImplSDL3_ProcessEvent(&event);
         if(event.key.scancode == SDL_SCANCODE_ESCAPE)
         {
             return true;

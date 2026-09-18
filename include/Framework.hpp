@@ -166,8 +166,8 @@ private:
 int GetShaderVertexInput(const ShaderHandle &handle);
 
 
-glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 
+glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 
 Handle<Shader> LoadShader(const char* path);

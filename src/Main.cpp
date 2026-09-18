@@ -4,6 +4,12 @@
 
 #include <SDL3/SDL.h>
 
+
+#include "imgui.h"
+#include "backends/imgui_impl_sdlgpu3.h"
+#include "backends/imgui_impl_sdl3.h"
+#include "imgui_internal.h"
+
 int main()
 {
 
@@ -55,6 +61,7 @@ int main()
 
 
     // cube
+
     struct CubeVertex
     {
         glm::mat4 model;
@@ -90,6 +97,7 @@ int main()
     float time = SDL_GetTicks() * 0.001f;
     preTime = time;
 
+
     while(ShouldClose() == false)
     {
 
@@ -100,13 +108,24 @@ int main()
 
         angle = glm::mod(angle,360.0f);
 
+         ImGui_ImplSDLGPU3_NewFrame();
+         ImGui_ImplSDL3_NewFrame();
+
+         ImGui::NewFrame();
+
+             ImGui::Begin("Test");
+             ImGui::Text("Hello, SDL3 GPU + ImGui!");
+
+         ImGui::End();
+//         ImGui::EndFrame();
+        ImGui::Render();
+
 
         commandBuffer.Clear();
         commandBuffer.Begin();
 
-            commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
             commandBuffer.Record(groundHandle,uniformGround.vertex,uniformGround.fragment);
-//            commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
+            commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
 
         commandBuffer.End();
         commandBuffer.Submit();

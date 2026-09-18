@@ -29,20 +29,27 @@ set(EXE_NAME "app")
 
 # source path
 set(EXE_SOURCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")
-set(IMGUI_SOURCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib/imgui/src")
+set(IMGUI_SOURCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 
 # include path
 set(EXE_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
-set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib/imgui/include")
+set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 
 # list up source files
 # file(GLOB_RECURSE EXE_SOURCE_LIST "${EXE_SOURCE_PATH}/*" IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
-file(GLOB_RECURSE IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
+# file(GLOB_RECURSE IMGUI_SOURCE_LIST "${IMGUI_SOURCE_PATH}/*")
 
 
 set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/Main.cpp"
     "${EXE_SOURCE_PATH}/Framework.cpp"
+
+    "${IMGUI_SOURCE_PATH}/imgui.cpp"
+    "${IMGUI_SOURCE_PATH}/imgui_draw.cpp"
+    "${IMGUI_SOURCE_PATH}/imgui_tables.cpp"
+    "${IMGUI_SOURCE_PATH}/imgui_widgets.cpp"
+    "${IMGUI_SOURCE_PATH}/backends/imgui_impl_sdl3.cpp"
+    "${IMGUI_SOURCE_PATH}/backends/imgui_impl_sdlgpu3.cpp"
 )
 
 add_executable(${EXE_NAME} "${EXE_SOURCE_LIST}" "${IMGUI_SOURCE_LIST}")
