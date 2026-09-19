@@ -1,15 +1,28 @@
+#ifndef ___FRAMEWORK_HPP___
+#define ___FRAMEWORK_HPP___
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3/SDL_oldnames.h>
+#include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_render.h>
+
+#include <SDL3/SDL_timer.h>
+#include <SDL3_image/SDL_image.h>
+#include <SDL3_shadercross/SDL_shadercross.h>
+#include <spirv_cross/spirv_hlsl.hpp>
+
+#include "backends/imgui_impl_sdl3.h"
+
+#include <assimp/Importer.hpp>
+#include <assimp/light.h>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <glm/gtc/quaternion.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
-#include <glm/ext/matrix_clip_space.hpp>
-#include <glm/matrix.hpp>
 
 #include <iostream>
 #include <filesystem>
@@ -22,9 +35,14 @@
 
 
 
+
+
+float GetDeltaTime();
+glm::vec3 GetRadianToVector(const glm::vec2 radian);
+
 class Camera
 {
-private:
+public:
     glm::mat4 projection = glm::mat4(0.0f); // Projection matrix
     glm::mat4 view = glm::mat4(0.0f);       // View matrix
     glm::vec3 position = glm::vec3(0.0f, 0.0f,0.0f);
@@ -33,7 +51,6 @@ private:
     glm::vec3 target = glm::vec3(0.0f, 0.0f, 1.0f);
 
 
-public:
 
     enum class Type
     {
@@ -55,8 +72,10 @@ public:
     }
 
 
-    const glm::mat4 getViewProjection() const
+    const glm::mat4 getViewProjection()
     {
+
+        view = glm::lookAt(position,target,glm::vec3(0.0f, 1.0f, 0.0f));
         return projection * view;
     }
 
@@ -151,6 +170,16 @@ public:
     void Submit();
     const RenderType type;
 
+    inline SDL_GPUGraphicsPipeline*const getPipeline() const
+    {
+        return pipeline;
+    }
+
+    inline SDL_GPUCommandBuffer* const getCommnadBuffer() const
+    {
+        return commandList;
+    }
+
 private:
     SDL_GPUCommandBuffer * commandList = NULL;
     SDL_GPUTexture* swapchainTexture = NULL;
@@ -165,7 +194,8 @@ private:
 
 int GetShaderVertexInput(const ShaderHandle &handle);
 
-
+SDL_GPUDevice *const GetDevice();
+SDL_Window *const GetWindow();
 
 glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
 glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
@@ -178,4 +208,4 @@ void Init(const glm::ivec2 windowSize,const char* windowTitle);
 bool ShouldClose();
 void Close();
 
-
+#endif

@@ -1,38 +1,10 @@
 #include "Framework.hpp"
+#include "imgui.h"
+#include "backends/imgui_impl_sdl3.h"
+#include "backends/imgui_impl_sdlgpu3.h"
+
 
 //#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_main.h>
-#include <SDL3/SDL_oldnames.h>
-#include <SDL3/SDL_video.h>
-#include <SDL3/SDL_gpu.h>
-
-#include <SDL3_image/SDL_image.h>
-#include <SDL3_shadercross/SDL_shadercross.h>
-#include <spirv_cross/spirv_hlsl.hpp>
-
-#include "imgui.h"
-#include "backends/imgui_impl_sdlgpu3.h"
-#include "imgui_internal.h"
-
-#include "backends/imgui_impl_sdl3.h"
-
-#include <assimp/Importer.hpp>
-#include <assimp/light.h>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
-
-#include <iostream>
-#include <filesystem>
-#include <vector>
-#include <system_error>
-#include <assert.h>
-#include <strings.h>
-#include <string>
-#include <vector>
-
 //Mesh
 struct MeshFile
 {
@@ -93,6 +65,10 @@ namespace fs = std::filesystem;
 static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
 
+
+static float prevTime = 0.0f;
+static float deltaTime = 0.0f;
+static float currentTime = 0.0f;
 
 /*#########################################################
  * INFO: Internal:    resource handle
@@ -761,6 +737,19 @@ CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type
     SDL_zero(swapchainTexture);
 }
 
+
+SDL_GPUDevice *const GetDevice()
+{
+    return device;
+}
+
+SDL_Window *const GetWindow()
+{
+    return window;
+}
+
+
+
 void CommandBuffer::Clear()
 {
 
@@ -770,6 +759,7 @@ void CommandBuffer::Clear()
     //Rendering skip
     if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,window,&swapchainTexture,NULL,NULL) == false)
     {
+        SDL_SubmitGPUCommandBuffer(commandList);
         SDL_Log("Failed to acquire swapchain texture: %s", SDL_GetError());
         return;
     }
@@ -780,10 +770,7 @@ void CommandBuffer::Clear()
         SDL_Log("Swapchain texture is NULL.");
         return;
     }
-}
 
-void CommandBuffer::Begin()
-{
     SDL_GPUColorTargetInfo colorTargetInfo = {0};
     SDL_zero(colorTargetInfo);
 
@@ -880,6 +867,13 @@ int GetShaderVertexInput(const ShaderHandle &handle)
     return 0;
 }
 
+
+glm::vec3 GetRadianToVector(const glm::vec2 radian)
+{
+    glm::vec3 vector = glm::vec3(cos(radian.y) * cos(radian.x), sin(radian.x), sin(radian.y) * cos(radian.x));
+    vector = glm::normalize(vector);
+    return vector;
+}
 
 
 
@@ -1241,31 +1235,14 @@ void Init(const glm::ivec2 windowSize,const char* windowTitle)
     // if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)){ }  // check vsync support
 
 
-
-    IMGUI_CHECKVERSION();
-    ImGuiContext *context = ImGui::CreateContext();
-    ImGui::SetCurrentContext(context);
-
-    ImGuiIO& io = ImGui::GetIO();
-    ImGui_ImplSDL3_InitForSDLGPU(window);
-    io.FontGlobalScale = 2.0f;
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-
-    ImGui_ImplSDLGPU3_InitInfo info = {};
-    info.Device = device;
-    info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device, window);
-
-    ImGui_ImplSDLGPU3_Init(&info);
-
-
-
-
 }
-
 
 //閉じるべきか？
 bool ShouldClose()
 {
+    deltaTime = currentTime - prevTime;
+    prevTime = currentTime;
+
     SDL_Event event;
 
     while(SDL_PollEvent(&event))
@@ -1277,8 +1254,17 @@ bool ShouldClose()
         }
     }
 
+    currentTime = SDL_GetTicks() * 0.001f;
+
     return false;
 }
+
+
+float GetDeltaTime()
+{
+    return deltaTime;
+}
+
 
 void Close()
 {
@@ -1288,5 +1274,3 @@ void Close()
     SDL_DestroyWindow(window);
     SDL_Quit();
 }
-
-

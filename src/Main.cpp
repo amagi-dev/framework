@@ -1,20 +1,14 @@
 #include "Framework.hpp"
-#include <SDL3/SDL_timer.h>
-#include <vector>
 
-#include <SDL3/SDL.h>
-
-
-#include "imgui.h"
-#include "backends/imgui_impl_sdlgpu3.h"
-#include "backends/imgui_impl_sdl3.h"
-#include "imgui_internal.h"
+#include <string>
+#include "UI.hpp"
 
 int main()
 {
 
     Init(glm::ivec2(2560,1440),"SDL3 Test");
 
+    UI::Init();
     ShaderHandle shaderHandle = LoadShader("assets/shaders/3d/fragment.hlsl");
 
     PipelineHandle pipelineHandle = CreatePipeline(shaderHandle,PipelineStateFlags::None);
@@ -29,6 +23,11 @@ int main()
 
     Camera camera(glm::vec3(0,20,-5),glm::vec3(0,0,0));
 
+
+    glm::vec3 direction = glm::vec3(0,0,0);
+    glm::vec3 vector = glm::vec3(cos(direction.y) * cos(direction.x), sin(direction.x), sin(direction.y) * cos(direction.x));
+    vector = glm::normalize(vector);
+    camera.target = camera.position + GetRadianToVector(direction);
 
     // ground
 
@@ -48,7 +47,7 @@ int main()
     GroundFragment fragmentGround;
     ShaderUniform uniformGround;
 
-    vertexGround.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    vertexGround.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(20,1,20));
     vertexGround.viewProjection = camera.getViewProjection();
 
     fragmentGround.color = glm::vec3(0,0.4,0);
@@ -90,54 +89,74 @@ int main()
     uniformCube.fragment.size = sizeof(CubeFragment);
 
     CommandBuffer commandBuffer(pipelineHandle,CommandBuffer::RenderType::Default);
+    const float PI = 3.14159265358979323846f;
 
-    float angle = 0.0f;
-    float preTime = 0.0f;
 
-    float time = SDL_GetTicks() * 0.001f;
-    preTime = time;
 
+    // 選択中のノードID（静的変数またはクラスのメンバー変数として保持）
+    int selectedId = -1;
+    int currentID = 0; // ノードの一意なIDを生成するためのカウンタ
+    // サンプルの階層データ構造を作成（通常は一度だけ初期化するか、外部から読み込みます）
+    UI::Node rootNode;
+    rootNode.name = "Root";
+    rootNode.children.push_back(UI::Node{"Child 1", {}});
+    rootNode.children.at(0).children.push_back(UI::Node{"Child 2", {}});
+    rootNode.children.at(0).children.push_back(UI::Node{"Child 3", {}});
 
     while(ShouldClose() == false)
     {
+        UI::Clear();
+        {
 
-        float deltaTime = std::abs(time - preTime);
-        time = SDL_GetTicks() * 0.001f;
+            ImGui::Begin("\uebb9"   " Hierarchy");
+            ImGui::Text("Hello, SDL3 GPU + ImGui!");
+            if(ImGui::SliderFloat3("Position",glm::value_ptr(camera.position), -50.0f, 50.0f))
+            {
+                glm::vec3 vector = glm::vec3(cos(direction.y) * cos(direction.x), sin(direction.x), sin(direction.y) * cos(direction.x));
+                vector = glm::normalize(vector);
+                camera.target = camera.position + GetRadianToVector(direction);
+            }
 
-        angle += 30.0f * deltaTime;
+            if(ImGui::SliderFloat2("Direction",glm::value_ptr(direction),-PI / 2,PI / 2))
+            {
+                glm::vec3 vector = glm::vec3(cos(direction.y) * cos(direction.x), sin(direction.x), sin(direction.y) * cos(direction.x));
+                vector = glm::normalize(vector);
+                camera.target = camera.position + GetRadianToVector(direction);
+                // camera.target = camera.position + vector;
+            }
 
-        angle = glm::mod(angle,360.0f);
+            UI::ShowHierarchyNode(rootNode,selectedId,currentID);
 
-        ImGui_ImplSDLGPU3_NewFrame();
-        ImGui_ImplSDL3_NewFrame();
-        ImGui::NewFrame();
-        ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_PassthruCentralNode;
-        ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockspace_flags);
+        }
+        UI::End();
 
-             ImGui::Begin("Test");
-             ImGui::Text("Hello, SDL3 GPU + ImGui!");
 
-         ImGui::End();
-//         ImGui::EndFrame();
-        ImGui::Render();
+
+
+
+
+
+
+
+
+
+        vertexGround.viewProjection = camera.getViewProjection();
+        vertexCube.viewProjection = camera.getViewProjection();
 
 
         commandBuffer.Clear();
-        commandBuffer.Begin();
+        {
+
+
 
             commandBuffer.Record(groundHandle,uniformGround.vertex,uniformGround.fragment);
+
             commandBuffer.Record(cubeHandle,uniformCube.vertex,uniformCube.fragment);
-
+        }
         commandBuffer.End();
-        commandBuffer.Submit();
 
 
-
-
-        preTime = SDL_GetTicks() * 0.001f;
-
-
-
+        commandBuffer.Submit(); // Render Window
     }
 
 
