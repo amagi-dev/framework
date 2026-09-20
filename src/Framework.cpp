@@ -1,8 +1,10 @@
 #include "Framework.hpp"
+
 #include "imgui.h"
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlgpu3.h"
 
+#include "Math.hpp"
 
 //#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 //Mesh
@@ -47,8 +49,6 @@ struct VertexAttribute
     float texcoord[2] = {0.0f, 0.0f};
 };
 
-
-
 struct Mesh
 {
     std::vector<VertexAttribute> vertices;
@@ -56,6 +56,8 @@ struct Mesh
     unsigned int drawIndexCount = 0;
     SDL_GPUBuffer* vertexBuffer = nullptr;
     SDL_GPUBuffer* indexBuffer = nullptr;
+    UniformBuffer vertexUniform = {};
+    UniformBuffer fragmentUniform = {};
 };
 
 
@@ -112,13 +114,26 @@ struct ModelFile
 
 static std::vector<Pipeline> pipelineStates;
 static std::vector<ShaderFile> shaders;
-
-
-
-
 inline static std::vector<Pipeline> pipelines;
 inline static std::vector<TextureFile> textures;
 inline static std::vector<ModelFile> modelFiles;
+
+
+void SetVertexUniform(const ModelHandle &model,const void* data,const size_t &size)
+{
+    ModelFile *const modelFile = &modelFiles.at(model.id);
+
+    modelFile->mesh.vertexUniform.data = (void*)data;
+    modelFile->mesh.vertexUniform.size = size;
+}
+
+void SetFragmentUniform(const ModelHandle &model,const void* data,const size_t &size)
+{
+    ModelFile *const modelFile = &modelFiles.at(model.id);
+
+    modelFile->mesh.fragmentUniform.data = (void*)data;
+    modelFile->mesh.fragmentUniform.size = size;
+}
 
 static uint32_t SetTextureFile(SDL_GPUTexture* texture,SDL_GPUSampler* sampler,const std::string& path,int width,int height,int channels)
 {
@@ -649,30 +664,6 @@ void UploadModel(const Handle<Model> &handle)
 
 }
 
-// eulerAngles is degrees
-glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
-{
-    glm::vec3 rad = glm::radians(anglesDegrees);
-
-    // 2. 各軸の個別のクォータニオンを作成
-    glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
-    glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
-    glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
-
-    glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
-
-    // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
-    rotation = qY * qX * qZ;    // Unity style
-
-    glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
-    glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
-    glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
-
-    // model matrix = position * rotation * scale
-    glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
-
-    return model;
-}
 
 glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
 {
@@ -808,7 +799,7 @@ void CommandBuffer::End()
     SDL_EndGPURenderPass(renderPass);
 }
 
-void CommandBuffer::Record(const ModelHandle &model,const UniformBuffer &vertexBuffer,const UniformBuffer &fragmentBuffer)
+void CommandBuffer::Record(const ModelHandle &model)
 {
     ModelFile &modelFile = modelFiles.at(model.id);
 
@@ -827,8 +818,8 @@ void CommandBuffer::Record(const ModelHandle &model,const UniformBuffer &vertexB
     SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
 
     // Uniform
-    SDL_PushGPUVertexUniformData(commandList,0,vertexBuffer.data,vertexBuffer.size); //worldviewprojection matrix
-    SDL_PushGPUFragmentUniformData(commandList,0,fragmentBuffer.data,fragmentBuffer.size); //color
+    SDL_PushGPUVertexUniformData(commandList,0,modelFile.mesh.vertexUniform.data,modelFile.mesh.vertexUniform.size); //worldviewprojection matrix
+    SDL_PushGPUFragmentUniformData(commandList,0,modelFile.mesh.fragmentUniform.data,modelFile.mesh.fragmentUniform.size); //color
 
 
 
@@ -867,13 +858,6 @@ int GetShaderVertexInput(const ShaderHandle &handle)
     return 0;
 }
 
-
-glm::vec3 GetRadianToVector(const glm::vec2 radian)
-{
-    glm::vec3 vector = glm::vec3(cos(radian.y) * cos(radian.x), sin(radian.x), sin(radian.y) * cos(radian.x));
-    vector = glm::normalize(vector);
-    return vector;
-}
 
 
 

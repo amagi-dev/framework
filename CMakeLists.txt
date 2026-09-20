@@ -44,11 +44,20 @@ set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/Main.cpp"
     "${EXE_SOURCE_PATH}/Framework.cpp"
     "${EXE_SOURCE_PATH}/UI.cpp"
+    "${EXE_SOURCE_PATH}/Physics.cpp"
 
     "${IMGUI_SOURCE_PATH}/imgui.cpp"
     "${IMGUI_SOURCE_PATH}/imgui_draw.cpp"
     "${IMGUI_SOURCE_PATH}/imgui_tables.cpp"
     "${IMGUI_SOURCE_PATH}/imgui_widgets.cpp"
+
+    "${IMGUI_SOURCE_PATH}/ImGuizmo.cpp"
+    "${IMGUI_SOURCE_PATH}/ImSequencer.cpp"
+    "${IMGUI_SOURCE_PATH}/ImVectorEditor.cpp"
+    "${IMGUI_SOURCE_PATH}/GraphEditor.cpp"
+    "${IMGUI_SOURCE_PATH}/ImCurveEdit.cpp"
+    "${IMGUI_SOURCE_PATH}/ImGradient.cpp"
+
     "${IMGUI_SOURCE_PATH}/backends/imgui_impl_sdl3.cpp"
     "${IMGUI_SOURCE_PATH}/backends/imgui_impl_sdlgpu3.cpp"
 )
@@ -75,7 +84,7 @@ target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-core")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
 target_link_libraries(${EXE_NAME} PRIVATE "assimp")
-#target_link_libraries(${EXE_NAME} PRIVATE "box2d")
+target_link_libraries(${EXE_NAME} PRIVATE "box3d")
 
 target_link_libraries(${EXE_NAME} PRIVATE "GL")
 target_link_libraries(${EXE_NAME} PRIVATE "m")

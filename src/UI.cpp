@@ -2,6 +2,7 @@
 #include "Framework.hpp"
 
 #include "imgui.h"
+#include "ImGuizmo.h"
 #include "imconfig.h"
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlgpu3.h"
@@ -53,10 +54,12 @@ void UI::Clear()
     ImGui_ImplSDLGPU3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+    ImGuizmo::BeginFrame();
 
     ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_PassthruCentralNode;
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), dockspace_flags);
 
+    ImGuizmo::SetRect(0,0,2560,1440);
 }
 
 void UI::End()
