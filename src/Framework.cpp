@@ -721,6 +721,7 @@ CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type
     depth_texture_info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
 
     depthTexture = SDL_CreateGPUTexture(device,&depth_texture_info);
+
     assert((depthTexture != NULL) && SDL_GetError());
 
     SDL_zero(renderPass);
@@ -1118,7 +1119,7 @@ Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &sta
     depth_stencil_state.enable_depth_test = true;               // 深度テストを有効化
     depth_stencil_state.enable_depth_write = true;              // 深度バッファへの書き込みを許可
     depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;    // 手前（値が小さい）を優先
-
+    //
     pipeline_info.depth_stencil_state = depth_stencil_state;
     pipeline_info.target_info.color_target_descriptions = &color_target_desc;
     pipeline_info.target_info.num_color_targets = 1;

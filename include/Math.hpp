@@ -53,7 +53,31 @@ inline glm::mat4 GetProjectionMatrix(const float fovAngle,const float aspectRati
     return glm::perspective(glm::radians(90.0f),16.0f / 9.0f,0.1f,1000.0f);
 }
 
+inline glm::mat4 GetShadowMatrix_Directional(const glm::vec3 &centerPosition,const glm::vec3 &direction,const float &areaRadius)
+{
+    glm::vec3 lightPos = centerPosition - glm::normalize(direction) * (areaRadius * 2.0f);
 
+
+    // Check if the direction is almost parallel to the up vector
+    glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
+    if (glm::abs(glm::dot(glm::normalize(direction),up)) > 0.99f)
+    {
+        up = glm::vec3(0.0f, 0.0f, 1.0f);
+    }
+
+    glm::mat4 lightView = glm::lookAt(lightPos,centerPosition,up);
+    glm::mat4 lightProj = glm::ortho(
+        -areaRadius, areaRadius,
+        -areaRadius, areaRadius,
+        0.1f,        areaRadius * 4.0f
+    );
+
+    glm::mat4 lightViewProj = lightProj * lightView;
+    return lightViewProj;
+}
+
+
+// radian: x is pitch, y is yaw
 inline glm::vec3 GetRadianToVector(const glm::vec2 radian)
 {
     glm::vec3 vector = glm::vec3(cos(radian.y) * cos(radian.x), sin(radian.x), sin(radian.y) * cos(radian.x));
