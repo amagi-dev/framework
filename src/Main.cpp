@@ -20,8 +20,10 @@ int main()
     Physics::Init(glm::vec3(0,0,0));
 
     ShaderHandle shaderHandle = LoadShader("assets/shaders/3d/fragment.hlsl");
+    // ShaderHandle shadowHandle = LoadShader("assets/shaders/3d/Shadow_Directional.hlsl");
 
-    PipelineHandle pipelineHandle = CreatePipeline(shaderHandle,PipelineStateFlags::None);
+    PipelineHandle pipeline_Shadow = CreatePipeline_Shadow(shaderHandle);
+    // PipelineHandle pipelineShadowHandle = CreatePipeline(shadowHandle,PipelineStateFlags::Draw_Shadow);
 
     // ModelHandle modelHandle = LoadModel("assets/models/sphere_list.gltf");
     ModelHandle groundHandle = LoadModel("assets/models/ground.gltf");
@@ -30,6 +32,7 @@ int main()
     UploadModel(groundHandle);
     UploadModel(cubeHandle);
 
+    FrameTextureHandle renderHandle = CreateRenderTextureHandle();
 
     Camera camera(glm::vec3(0,20,-20),glm::vec3(0,0,0));
     // camera.targetPosition = glm::vec3(0,0,0);
@@ -40,6 +43,12 @@ int main()
     // camera.targetPosition = camera.position + GetRadianToVector(direction);
 
     // ground
+
+    struct UniformVertex_Shadow
+    {
+//        glm::mat4 model;
+        glm::mat4 lightMatrix;
+    };
 
     struct UniformVertex
     {
@@ -53,23 +62,31 @@ int main()
         const float padding = 0.0f; // Padding to align to 16 bytes
     };
 
+
     UniformFragment fragmentGround;
     UniformVertex vertexGround;
 
-    vertexGround.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(20,1,20));
-    vertexGround.viewProjection = camera.getViewProjection();
-    fragmentGround.color = glm::vec3(0,0.4,0);
+    // vertexGround.model = GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(20,1,20));
+    // vertexGround.viewProjection = camera.getViewProjection();
+    // fragmentGround.color = glm::vec3(0,0.4,0);
 
 
-    UniformFragment fragmentCube;
-    UniformVertex vertexCube;
-    vertexCube.model = GetModelMatrix(glm::vec3(0,1,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
-    vertexCube.viewProjection = camera.getViewProjection();
-    fragmentCube.color = glm::vec3(0.4,0,0);
 
+    // Cube shadow pass
+ //   UniformFragment fragmentCube_shadow;
+    UniformVertex_Shadow vertexCube_shadow;
+    vertexCube_shadow.lightMatrix = GetShadowMatrix_Directional(glm::vec3(0,0,0),glm::vec3(0,-1,0),20.0f);
+    SetVertexUniform(cubeHandle,&vertexCube_shadow,sizeof(UniformVertex_Shadow));
 
-    SetVertexUniform(cubeHandle,&vertexCube,sizeof(UniformVertex));
-    SetFragmentUniform(cubeHandle,&fragmentCube,sizeof(UniformFragment));
+    // Cube shadow pass
+    UniformFragment fragmentCube_draw;
+    UniformVertex vertexCube_draw;
+
+    vertexCube_draw.model = GetModelMatrix(glm::vec3(0,4,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    vertexCube_draw.viewProjection = camera.getViewProjection();
+    fragmentCube_draw.color = glm::vec3(1,0,0);
+    SetVertexUniform(cubeHandle,&vertexCube_draw,sizeof(UniformVertex));
+    SetFragmentUniform(cubeHandle,&vertexCube_draw,sizeof(UniformFragment));
 
 
     SetVertexUniform(groundHandle,&vertexGround,sizeof(UniformVertex));
@@ -77,14 +94,11 @@ int main()
 
 
 
+    CommandBuffer commandBuffer(pipeline_Shadow,renderHandle);
 
-    CommandBuffer commandBuffer(pipelineHandle,CommandBuffer::RenderType::Default);
     const float PI = 3.14159265358979323846f;
 
     Physics::Add(glm::vec3(0,1,0));
-
-
-
 
 
     // 選択中のノードID（静的変数またはクラスのメンバー変数として保持）
@@ -125,7 +139,7 @@ int main()
         glm::value_ptr(camera.getProjection()),  // 投影行列
         ImGuizmo::TRANSLATE,         // 操作タイプ（TRANSLATE / ROTATE / SCALE）
         ImGuizmo::LOCAL,             // 座標系（LOCAL / WORLD）
-        glm::value_ptr(vertexCube.model)        // 操作対象の行列（参照渡し）
+        glm::value_ptr(vertexCube_draw.model)        // 操作対象の行列（参照渡し）
         );
 
         UI::End();
@@ -152,25 +166,26 @@ int main()
             // std::cout << "Right "<<std::endl;
         }
 
-
-
-
-        Physics::Update();
-
-
-
-
-
-        vertexGround.viewProjection = camera.getViewProjection();
-        vertexCube.viewProjection = camera.getViewProjection();
+        Physics::Update();  // Update physics simulation
 
 
         commandBuffer.Clear();
         {
-
-            commandBuffer.Record(groundHandle);
-
+            // Shadow draw pass
+            vertexCube_draw.viewProjection = camera.getViewProjection();
+            SetVertexUniform(cubeHandle,&vertexCube_shadow,sizeof(UniformVertex_Shadow));
             commandBuffer.Record(cubeHandle);
+            //
+            // // Normal draw pass
+            // SetVertexUniform(cubeHandle,&vertexCube_draw,sizeof(UniformVertex));
+            // SetFragmentUniform(cubeHandle,&vertexCube_draw,sizeof(UniformFragment));
+            // commandBuffer.Record(cubeHandle);
+            //
+            // // ground draw
+            // vertexGround.viewProjection = camera.getViewProjection();
+            // SetVertexUniform(groundHandle,&vertexGround,sizeof(UniformVertex));
+            // SetFragmentUniform(groundHandle,&fragmentGround,sizeof(UniformFragment));
+            // commandBuffer.Record(groundHandle);
         }
         commandBuffer.End();
 

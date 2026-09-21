@@ -31,8 +31,8 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
 [shader("pixel")]
 float4 Fragment_Main(VS_OUTPUT input) : SV_Target
 {
-//    float4 clip = mul(directionalMatrix,float4(input.position,1.0f));
-//    output.depth = clip.z / clip.w;
-//    return output;
+    float4 clip = mul(directionalMatrix,float4(input.position,1.0f));
+    float depth = clip.z / clip.w;
+    return float4(depth, depth, depth, 1.0f);
 
 }

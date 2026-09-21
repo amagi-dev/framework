@@ -5,43 +5,14 @@
 #include "backends/imgui_impl_sdlgpu3.h"
 
 #include "Math.hpp"
+#include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_log.h>
+#include <spirv_cross/spirv_common.hpp>
 
+// namespace fs = std::filesystem;
 //#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-//Mesh
-struct MeshFile
-{
-    SDL_GPUBuffer* vertexBuffer = nullptr;
-    SDL_GPUBuffer* indexBuffer = nullptr;
-    uint32_t indexID = 0;
-    uint32_t vertexID = 0;
-};
 
-struct VertexDesc
-{
-    int slot = 0;
-    int inputRate = 0;
-    int step_rate = 0;
-    size_t pitch = (size_t)0;
-};
-
-struct VertexAttributeDesc
-{
-    int localtion = 0;
-    int format = 2;
-    size_t offset = (size_t)0;
-};
-
-struct TextureHandle
-{
-    uint32_t id = 0;
-    const int width = 0;
-    const int height = 0;
-    const int channels = 0;
-};
-
-
-
-// SDL_GPUにそのまま渡すための頂点構造体
+// 頂点属性
 struct VertexAttribute
 {
     float position[3] = {0.0f, 0.0f, 0.0f};
@@ -49,6 +20,7 @@ struct VertexAttribute
     float texcoord[2] = {0.0f, 0.0f};
 };
 
+// メッシュ
 struct Mesh
 {
     std::vector<VertexAttribute> vertices;
@@ -62,35 +34,34 @@ struct Mesh
 
 
 
-namespace fs = std::filesystem;
+using ShaderMetadata = SDL_ShaderCross_GraphicsShaderMetadata;
 
 static SDL_Window* window = nullptr;
 static SDL_GPUDevice* device = nullptr;
 
-
+// DeltaTime
 static float prevTime = 0.0f;
 static float deltaTime = 0.0f;
 static float currentTime = 0.0f;
 
-/*#########################################################
- * INFO: Internal:    resource handle
- *
-###########################################################*/
-using ShaderMetadata = SDL_ShaderCross_GraphicsShaderMetadata;
 
 struct Pipeline
 {
     SDL_GPUGraphicsPipeline *program = NULL;
 };
 
+// テクスチャー
 struct TextureFile
 {
-    SDL_GPUTextureSamplerBinding textureBind = { };
+
+    SDL_GPUTextureSamplerBinding sampler = { };
     const std::string path = "";
+
     const int width = 0;
     const int height = 0;
     const int channels = 0;
 };
+
 
 struct ShaderFile
 {
@@ -106,18 +77,31 @@ struct ShaderFile
 struct ModelFile
 {
     std::string path = "";
-    Mesh mesh = {};
+    Mesh mesh = { };
     bool isUploaded = false; // push to GPU
-    std::vector<TextureHandle> textureHandles = {};
+//    std::vector<TextureFile> textureHandles = {};
 };
 
 
-static std::vector<Pipeline> pipelineStates;
-static std::vector<ShaderFile> shaders;
-inline static std::vector<Pipeline> pipelines;
-inline static std::vector<TextureFile> textures;
-inline static std::vector<ModelFile> modelFiles;
+struct FrameTexture
+{
+    SDL_GPUTexture *const texture = NULL;
+};
 
+struct RenderTexture
+{
+    FrameTexture color = { };
+    FrameTexture depth = { };
+    FrameTexture shadow = { };
+};
+
+static std::vector<Pipeline> pipelines;
+
+static std::vector<ShaderFile> shaders;
+static std::vector<TextureFile> textures;
+static std::vector<ModelFile> modelFiles;
+
+static std::vector<RenderTexture> frameBuffers;
 
 void SetVertexUniform(const ModelHandle &model,const void* data,const size_t &size)
 {
@@ -133,18 +117,6 @@ void SetFragmentUniform(const ModelHandle &model,const void* data,const size_t &
 
     modelFile->mesh.fragmentUniform.data = (void*)data;
     modelFile->mesh.fragmentUniform.size = size;
-}
-
-static uint32_t SetTextureFile(SDL_GPUTexture* texture,SDL_GPUSampler* sampler,const std::string& path,int width,int height,int channels)
-{
-    SDL_GPUTextureSamplerBinding bind = { };
-    bind.texture = texture;
-    bind.sampler = sampler;
-
-    TextureFile textureFile = {bind,path,width,height,channels};
-    textures.push_back(textureFile);
-
-    return textures.size();
 }
 
 // static uint32_t SetShaderFile(SDL_GPUShader* shader,const std::string& path,ShaderInfo::Stage stage)
@@ -190,15 +162,15 @@ static uint32_t SetModelFile(const std::string& path,std::vector<Mesh> &meshes)
 //}
 
 //Texture
-static TextureFile GetTexture(TextureHandle handle)
-{
-    if((handle.id == 0) || (handle.id > textures.size()))
-    {
-        SDL_Log("Error: extureHandle id: %d",handle.id);
-        SDL_Quit();
-    }
-    return textures.at(handle.id - 1);
-}
+// static TextureFile GetTexture(TextureHandle handle)
+// {
+//     if((handle.id == 0) || (handle.id > textures.size()))
+//     {
+//         SDL_Log("Error: extureHandle id: %d",handle.id);
+//         SDL_Quit();
+//     }
+//     return textures.at(handle.id - 1);
+// }
 
 //Model
 static ModelFile& GetModel(ModelHandle handle)
@@ -227,56 +199,56 @@ void FreeShader()
 
     //SDL_SetGPUSwapchainParameters(device,window,SDL_GPUSwapchainComposition::SDL_GPU_SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_MAILBOX);
 }
-
-std::vector<TextureHandle> LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene,const fs::path& filePath)
-{
-    // 拡散反射/ベースカラーテクスチャの数を取得
-    unsigned int textureCount = material->GetTextureCount(aiTextureType_DIFFUSE);
-
-    textureCount = material->GetTextureCount(aiTextureType_BASE_COLOR);
-    //SDL_Log("Base color texture count: %d",textureCount);
-
-    if (textureCount == 0)
-    {
-        SDL_Log("Base color texture count: %d",textureCount);
-    }
-
-
-    std::vector<TextureHandle> textures;
-    for(unsigned int i = 0; i < textureCount; i++)
-    {
-        aiString str;
-        if (material->GetTexture(aiTextureType_BASE_COLOR,i,&str) == AI_SUCCESS)
-        {
-            std::string path = str.C_Str();
-
-            auto* embeddedTexture = scene->GetEmbeddedTexture(path.c_str());
-
-            if(embeddedTexture)
-            {
-                SDL_Log("Embedded texture found: %s",path.c_str());
-            }
-            else
-            {
-                std::cout << "-> 外部ファイル参照です: " << str.C_Str() << std::endl;
-
-                fs::path texturePath = filePath.parent_path() / str.C_Str();
-
-                if(!fs::exists(texturePath))
-                {
-                    SDL_Log("Texture file does not exist: %s",texturePath.string().c_str());
-                    SDL_Quit();
-                }
-
-                //TextureHandle textureHandle = LoadTexture(texturePath.string().c_str());
-                return textures;
-
-            }
-        }
-    }
-
-    return textures;
-}
+//
+// std::vector<TextureFile> LoadTextureFromMaterial(aiMaterial* material,const aiScene* scene,const fs::path& filePath)
+// {
+//     // 拡散反射/ベースカラーテクスチャの数を取得
+//     unsigned int textureCount = material->GetTextureCount(aiTextureType_DIFFUSE);
+//
+//     textureCount = material->GetTextureCount(aiTextureType_BASE_COLOR);
+//     //SDL_Log("Base color texture count: %d",textureCount);
+//
+//     if (textureCount == 0)
+//     {
+//         SDL_Log("Base color texture count: %d",textureCount);
+//     }
+//
+//
+//     std::vector<TextureFiles> textures;
+//     for(unsigned int i = 0; i < textureCount; i++)
+//     {
+//         aiString str;
+//         if (material->GetTexture(aiTextureType_BASE_COLOR,i,&str) == AI_SUCCESS)
+//         {
+//             std::string path = str.C_Str();
+//
+//             auto* embeddedTexture = scene->GetEmbeddedTexture(path.c_str());
+//
+//             if(embeddedTexture)
+//             {
+//                 SDL_Log("Embedded texture found: %s",path.c_str());
+//             }
+//             else
+//             {
+//                 std::cout << "-> 外部ファイル参照です: " << str.C_Str() << std::endl;
+//
+//                 fs::path texturePath = filePath.parent_path() / str.C_Str();
+//
+//                 if(!fs::exists(texturePath))
+//                 {
+//                     SDL_Log("Texture file does not exist: %s",texturePath.string().c_str());
+//                     SDL_Quit();
+//                 }
+//
+//                 //TextureHandle textureHandle = LoadTexture(texturePath.string().c_str());
+//                 return textures;
+//
+//             }
+//         }
+//     }
+//
+//     return textures;
+// }
 
 // Vertex
 void BuildMesh(Mesh *const mesh_out,const aiMesh& mesh)
@@ -692,37 +664,21 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 }
 
 
-CommandBuffer::CommandBuffer(const PipelineHandle &handle,const RenderType &type) : type(type)
+CommandBuffer::CommandBuffer(const PipelineHandle &handle,const FrameTextureHandle &renderTextureHandle)
 {
     int width = 0;
     int height = 0;
-    bool b = SDL_GetWindowSizeInPixels(window,&width,&height);
-    if(b == false)
+    bool flag = SDL_GetWindowSizeInPixels(window,&width,&height);
+
+    if(flag == false)
     {
-        SDL_Log("Failed to get window size: %s", SDL_GetError());
+        SDL_LogError(SDL_LOG_CATEGORY_ERROR,"SDL_GetWindowSizeInPixels(): %s", SDL_GetError());
         SDL_Quit();
     }
+
+    renderHandle = renderTextureHandle; // frame buffer handle
+
     pipeline = pipelines.at(handle.id).program;
-
-    SDL_zero(depthStencilState);
-    depthStencilState.enable_depth_test = true;               // 深度テストを有効化
-    depthStencilState.enable_depth_write = true;              // 深度バッファへの書き込みを許可
-    depthStencilState.compare_op = SDL_GPU_COMPAREOP_LESS;    // 手前（値が小さい）を優先
-
-    SDL_GPUTextureCreateInfo depth_texture_info = { };
-    SDL_zero(depth_texture_info);
-
-    depth_texture_info.type = SDL_GPU_TEXTURETYPE_2D;
-    depth_texture_info.format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT; // 一般的な24bit深度/8bitステンシル
-    depth_texture_info.width = width;
-    depth_texture_info.height = height;
-    depth_texture_info.layer_count_or_depth = 1;
-    depth_texture_info.num_levels = 1;
-    depth_texture_info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-
-    depthTexture = SDL_CreateGPUTexture(device,&depth_texture_info);
-
-    assert((depthTexture != NULL) && SDL_GetError());
 
     SDL_zero(renderPass);
     SDL_zero(commandList);
@@ -740,50 +696,125 @@ SDL_Window *const GetWindow()
     return window;
 }
 
+SDL_GPUTexture *const CreateRenderTexture_Depth()
+{
+    SDL_GPUTexture* texture = NULL;
+    SDL_GPUTextureCreateInfo info = { };
+    SDL_zero(info);
 
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
+    info.width = 2560;                              // size width
+    info.height = 1440;                             // size height
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+    texture = SDL_CreateGPUTexture(device,&info);
+    if(texture == NULL)
+    {
+        SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    return texture;
+}
+
+SDL_GPUTexture *const CreateRenderTexture_Shadow()
+{
+    SDL_GPUTexture* texture = NULL;
+    SDL_GPUTextureCreateInfo info = { };
+    SDL_zero(info);
+
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;          // 32 bit float
+    info.width = 1440;                                      // size width
+    info.height = 1440;                                     // size height
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+    texture = SDL_CreateGPUTexture(device,&info);
+    if(texture == NULL)
+    {
+        SDL_Log("CreateRenderTexture_Shadow(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    return texture;
+}
+
+SDL_GPUTexture *const CreateRenderTexture_Color()
+{
+    SDL_GPUTexture* texture = NULL;
+    SDL_GPUTextureCreateInfo info = { };
+    SDL_zero(info);
+
+    info.type = SDL_GPU_TEXTURETYPE_2D;
+    info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT; // 16 bit float RGBA
+    info.width = 2560;                                      // size width
+    info.height = 1440;                                     // size height
+    info.layer_count_or_depth = 1;
+    info.num_levels = 1;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+
+    texture = SDL_CreateGPUTexture(device,&info);
+    if(texture == NULL)
+    {
+        SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    return texture;
+}
+
+
+Handle<FrameTexture> CreateRenderTextureHandle()
+{
+    SDL_GPUTexture *const color = CreateRenderTexture_Color();
+    SDL_GPUTexture *const detph = CreateRenderTexture_Depth();
+    SDL_GPUTexture *const shadow = CreateRenderTexture_Shadow();
+
+    frameBuffers.emplace_back(RenderTexture{FrameTexture{color},FrameTexture{detph},FrameTexture{shadow}});
+
+    return Handle<FrameTexture>(frameBuffers.size() - 1);
+};
 
 void CommandBuffer::Clear()
 {
 
     commandList = SDL_AcquireGPUCommandBuffer(device);
-    assert((commandList != NULL) && SDL_GetError());
+    if(commandList == NULL)
+    {
+        SDL_Log("SDL_AcquireGPUCommandBuffer(): %s",SDL_GetError());
+        SDL_Quit();
+    }
 
     //Rendering skip
     if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,window,&swapchainTexture,NULL,NULL) == false)
     {
         SDL_SubmitGPUCommandBuffer(commandList);
-        SDL_Log("Failed to acquire swapchain texture: %s", SDL_GetError());
+        //SDL_Log("SDL_WaitAndAcquireGPUSwapchainTexture(): %s",SDL_GetError());
         return;
     }
 
     // Rendering skip
     if(swapchainTexture == NULL)
     {
-        SDL_Log("Swapchain texture is NULL.");
         return;
     }
 
-    SDL_GPUColorTargetInfo colorTargetInfo = {0};
-    SDL_zero(colorTargetInfo);
+    SDL_GPUDepthStencilTargetInfo depthInfo = {};
+    SDL_zero(depthInfo);
 
-    colorTargetInfo.texture = swapchainTexture;
-    colorTargetInfo.clear_color.r = 0.0f;
-    colorTargetInfo.clear_color.g = 0.0f;
-    colorTargetInfo.clear_color.b = 0.0f;
-    colorTargetInfo.clear_color.a = 1.0f;
-    colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-    colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;
-
-    SDL_GPUDepthStencilTargetInfo depth_target_info = {};
-    SDL_zero(depth_target_info);
-    depth_target_info.texture = depthTexture;
-    depth_target_info.clear_depth = 1.0f;                   // 一番奥（1.0）で初期化
-    depth_target_info.load_op = SDL_GPU_LOADOP_CLEAR;
-    depth_target_info.store_op = SDL_GPU_STOREOP_DONT_CARE; // 描画結果を次回フレームに持ち越さない場合
+    depthInfo.texture = frameBuffers.at(renderHandle.id).depth.texture;
+    depthInfo.clear_depth = 1.0f;                   // clear depth value
+    depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+    depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
     ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList);
 
-    renderPass = SDL_BeginGPURenderPass(commandList,&colorTargetInfo,1,&depth_target_info);
+    renderPass = SDL_BeginGPURenderPass(commandList,NULL,0,&depthInfo);
 
     if(renderPass == NULL)
     {
@@ -1059,81 +1090,90 @@ SDL_GPUShader *const CreateShader(SDL_ShaderCross_GraphicsShaderMetadata *const 
     return program;
 }
 
-Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &state)
+Handle<Pipeline> CreatePipeline_Shadow(const Handle<Shader> &handle)
 {
     ShaderFile &shader = shaders.at(handle.id);
 
-    SDL_GPUVertexAttribute attribute_desc[3];
-    SDL_GPUVertexBufferDescription buffer_desc[1];
+    SDL_GPUVertexAttribute attribute[3];
+    SDL_GPUVertexBufferDescription description;
 
-    // Vertex attribute descriptions
-    SDL_zero(buffer_desc[0]);
-    buffer_desc[0].slot = 0;
-    buffer_desc[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-    buffer_desc[0].instance_step_rate = 0;
-    buffer_desc[0].pitch = sizeof(float) * 8; // one vertex consists of 8 floats (X, Y, Z, U, V, NormalX, NormalY, NormalZ)
+    // Descriptions
+    SDL_zero(description);
+    description.slot = 0;
+    description.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+    description.instance_step_rate = 0;
+    description.pitch = sizeof(float) * 8; // one vertex consists of 8 floats (X, Y, Z, U, V, NormalX, NormalY, NormalZ)
 
-    // position attribute
-    SDL_zero(attribute_desc[0]);
-    attribute_desc[0].location = 0;
-    attribute_desc[0].buffer_slot = 0;
-    attribute_desc[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
-    attribute_desc[0].offset = 0;
+    // Position
+    SDL_zero(attribute[0]);
+    attribute[0].location = 0;
+    attribute[0].buffer_slot = 0;
+    attribute[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+    attribute[0].offset = 0;
 
-    // normalize attribute
-    SDL_zero(attribute_desc[1]);
-    attribute_desc[1].location = 1;
-    attribute_desc[1].buffer_slot = 0;
-    attribute_desc[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
-    attribute_desc[1].offset = sizeof(float) * 3;
+    // Normalize
+    SDL_zero(attribute[1]);
+    attribute[1].location = 1;
+    attribute[1].buffer_slot = 0;
+    attribute[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+    attribute[1].offset = sizeof(float) * 3;
 
-    // uv attribute
-    SDL_zero(attribute_desc[2]);
-    attribute_desc[2].location = 2;
-    attribute_desc[2].buffer_slot = 0;
-    attribute_desc[2].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-    attribute_desc[2].offset = sizeof(float) * 6;
+    // UV
+    SDL_zero(attribute[2]);
+    attribute[2].location = 2;
+    attribute[2].buffer_slot = 0;
+    attribute[2].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
+    attribute[2].offset = sizeof(float) * 6;
 
     // Vertex input state from the descriptions
-    SDL_GPUVertexInputState vertex_input_state;
-    SDL_zero(vertex_input_state);
-    vertex_input_state.vertex_buffer_descriptions = buffer_desc;
-    vertex_input_state.num_vertex_buffers = 1;
-    vertex_input_state.vertex_attributes = attribute_desc;
-    vertex_input_state.num_vertex_attributes = 3;   // attribute type count : position and uv and normal
+    SDL_GPUVertexInputState input;
+    SDL_zero(input);
+    input.vertex_buffer_descriptions = &description;
+    input.num_vertex_buffers = 1;
+    input.vertex_attributes = attribute;
+    input.num_vertex_attributes = 3;   // attribute type count : position and uv and normal
 
-    SDL_GPUGraphicsPipelineCreateInfo pipeline_info;
-    SDL_zero(pipeline_info);
+    SDL_GPUColorTargetDescription colorDescription;
+    SDL_zero(colorDescription);
+    colorDescription.blend_state.enable_blend = false; // Alpha blend
+    colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,window);
+
+    SDL_GPUGraphicsPipelineCreateInfo pipelineInfo;
+    SDL_zero(pipelineInfo);
 
     // Shader program set
-    pipeline_info.vertex_shader = (SDL_GPUShader*)shader.vertexProgram;
-    pipeline_info.fragment_shader = (SDL_GPUShader*)shader.fragmentProgram;
+    pipelineInfo.vertex_shader = (SDL_GPUShader*)shader.vertexProgram;
+    pipelineInfo.fragment_shader = (SDL_GPUShader*)shader.fragmentProgram;
 
-    SDL_GPUColorTargetDescription color_target_desc;
-    SDL_zero(color_target_desc);
+    pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    pipelineInfo.vertex_input_state = input;
+    pipelineInfo.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
 
-    color_target_desc.blend_state.enable_blend = false; // Alpha blend
-    color_target_desc.format = SDL_GetGPUSwapchainTextureFormat(device,window);
+    pipelineInfo.target_info.color_target_descriptions = &colorDescription;
+    pipelineInfo.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT;
+    pipelineInfo.target_info.has_depth_stencil_target = true;
+    pipelineInfo.target_info.num_color_targets = 0;                                             // No color targets for shadow pass
+    pipelineInfo.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;            // Depth format
 
-    SDL_GPUDepthStencilState depth_stencil_state = { };
-    depth_stencil_state.enable_depth_test = true;               // 深度テストを有効化
-    depth_stencil_state.enable_depth_write = true;              // 深度バッファへの書き込みを許可
-    depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;    // 手前（値が小さい）を優先
-    //
-    pipeline_info.depth_stencil_state = depth_stencil_state;
-    pipeline_info.target_info.color_target_descriptions = &color_target_desc;
-    pipeline_info.target_info.num_color_targets = 1;
-    pipeline_info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-    pipeline_info.vertex_input_state = vertex_input_state;
-    pipeline_info.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT;
-    pipeline_info.target_info.has_depth_stencil_target = true;
-    pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
-    // pipeline_info.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+    pipelineInfo.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
+    pipelineInfo.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+    pipelineInfo.rasterizer_state.enable_depth_bias = true;
+    pipelineInfo.rasterizer_state.depth_bias_constant_factor = 1.0f;
+    pipelineInfo.rasterizer_state.depth_bias_slope_factor = 1.0f;
 
-    pipeline_info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE; // 必要に応じて CLOCKWISE と入れ替え
-    SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipeline_info);
+    pipelineInfo.depth_stencil_state.enable_depth_test = true;
+    pipelineInfo.depth_stencil_state.enable_depth_write = true;
+    pipelineInfo.depth_stencil_state.enable_stencil_test = false;
+    pipelineInfo.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
 
-    assert( (pipeline != NULL) && SDL_GetError());
+    SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipelineInfo);
+    if(pipeline == NULL)
+    {
+        SDL_Log("CreatePipeline(): %s", SDL_GetError());
+        SDL_Quit();
+    }
+
 
     pipelines.emplace_back(Pipeline{pipeline});
 

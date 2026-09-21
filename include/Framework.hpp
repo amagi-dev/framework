@@ -148,43 +148,32 @@ enum ShaderStage
 
 };
 
-enum PipelineStateFlags : uint32_t
-{
-    None            = 0,
-
-    // --- 1. 機能のON/OFF（独立して組み合わせ可能） ---
-    DepthTest       = 1 << 0, // 0x01
-    DepthWrite      = 1 << 1, // 0x02
-    AlphaBlend      = 1 << 2, // 0x04
-
-    // --- 2. カリング設定（ビット 3〜4 を使用） ---
-    Cull_Back       = 1 << 3, // 0x08
-    Cull_Front      = 1 << 4, // 0x10
-    Cull_None       = 1 << 5, // 0x20
-    Cull_Mask       = Cull_Back | Cull_Front | Cull_None, // クリア用
-
-    // --- 3. 描画モード（ビット 6〜8 を使用） ---
-    Draw_Triangle   = 1 << 6, // 0x40
-    Draw_Line       = 1 << 7, // 0x80
-    Draw_Point      = 1 << 8, // 0x100
-    Draw_Mask       = Draw_Triangle | Draw_Line | Draw_Point // クリア用
-};
 struct Shader;
 struct Pipeline;
 struct Model;
+struct FrameTexture;
+
 template <typename type>
 struct Handle
 {
-    explicit Handle(uint32_t handle) : id(handle) { }
+    explicit Handle(const uint32_t &handle)
+    {
+        id = handle;
+    };
 
-    const uint32_t id;
+    Handle()
+    {
+        id = 0;
+    };
+
+
+    uint32_t id;
 };
-
-
 
 using ShaderHandle = Handle<Shader>;
 using ModelHandle = Handle<Model>;
 using PipelineHandle = Handle<Pipeline>;
+using FrameTextureHandle = Handle<FrameTexture>;
 
 class CommandBuffer
 {
@@ -197,7 +186,7 @@ public:
         AlphaBlend
     };
 
-    CommandBuffer(const PipelineHandle &handle,const RenderType &type);
+    CommandBuffer(const PipelineHandle &handle,const FrameTextureHandle &renderTextureHandle);
 
     void Clear();
 
@@ -207,7 +196,6 @@ public:
     void End();
 
     void Submit();
-    const RenderType type;
 
     inline SDL_GPUGraphicsPipeline*const getPipeline() const
     {
@@ -222,14 +210,32 @@ public:
 private:
     SDL_GPUCommandBuffer * commandList = NULL;
     SDL_GPUTexture* swapchainTexture = NULL;
-    SDL_GPUTexture* depthTexture = NULL;
+
     SDL_GPURenderPass* renderPass = NULL;
     SDL_GPUGraphicsPipeline *pipeline = NULL;
-
     SDL_GPUDepthStencilState depthStencilState = { };
+
+    FrameTextureHandle renderHandle;
 
     bool valid = false;
 };
+
+struct PipelineInfo
+{
+    enum class Cull
+    {
+        None,
+        Front,
+        Back,
+    };
+
+    bool canWriteDepth = true;
+
+
+    Cull cull = Cull::Back;
+};
+
+
 
 int GetShaderVertexInput(const ShaderHandle &handle);
 
@@ -247,7 +253,12 @@ glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesD
 
 Handle<Shader> LoadShader(const char* path);
 Handle<Model> LoadModel(const char* path);
-Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle,const uint32_t &state);
+
+Handle<Pipeline> CreatePipeline_Shadow(const Handle<Shader> &handle);
+//Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle);
+
+Handle<FrameTexture> CreateRenderTextureHandle();
+
 void UploadModel(const Handle<Model> &handle);
 void Init(const glm::ivec2 windowSize,const char* windowTitle);
 bool ShouldClose();
