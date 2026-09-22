@@ -7,9 +7,9 @@
 #include <SDL3/SDL_oldnames.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
-
 #include <SDL3/SDL_timer.h>
 #include <SDL3_image/SDL_image.h>
+
 #include <SDL3_shadercross/SDL_shadercross.h>
 #include <spirv_cross/spirv.hpp>
 #include <spirv_cross/spirv_hlsl.hpp>
@@ -35,19 +35,23 @@
 #include <vector>
 
 
+#include "Share.hpp"
+
+
+
+using Texture = Handle<resource_tag::Texture>;
+using Shader = Handle<resource_tag::Shader>;
+using Model = Handle<resource_tag::Model>;
+using Pipeline = Handle<resource_tag::Pipeline>;
+using RenderTexture = Handle<resource_tag::RenderTexture>;
+using RenderPass = Handle<resource_tag::RenderPass>;
 
 
 
 float GetDeltaTime();
 
-
-
 SDL_GPUDevice *const GetDevice();
 SDL_Window *const GetWindow();
-
-
-glm::vec3 GetRadianToVector(const glm::vec2 radian);
-
 
 struct Ray
 {
@@ -64,7 +68,6 @@ public:
     float aspectRatio = 16.0f / 9.0f; // width / height
     float fov = glm::radians(90.0f);
     glm::vec3 targetPosition = glm::vec3(0.0f, 0.0f, 1.0f);
-
 
 
     enum class Type
@@ -139,41 +142,9 @@ public:
     {
         return projection;
     }
-};
-
-enum ShaderStage
-{
-    Vertex,
-    Fragment
 
 };
 
-struct Shader;
-struct Pipeline;
-struct Model;
-struct FrameTexture;
-
-template <typename type>
-struct Handle
-{
-    explicit Handle(const uint32_t &handle)
-    {
-        id = handle;
-    };
-
-    Handle()
-    {
-        id = 0;
-    };
-
-
-    uint32_t id;
-};
-
-using ShaderHandle = Handle<Shader>;
-using ModelHandle = Handle<Model>;
-using PipelineHandle = Handle<Pipeline>;
-using FrameTextureHandle = Handle<FrameTexture>;
 
 class CommandBuffer
 {
@@ -186,13 +157,14 @@ public:
         AlphaBlend
     };
 
-    CommandBuffer(const PipelineHandle &handle,const FrameTextureHandle &renderTextureHandle);
+
+    CommandBuffer(const Pipeline &pipelineHandle,const RenderTexture &renderHandle);
 
     void Clear();
 
 
     void Begin();
-    void Record(const ModelHandle &model);
+    void Record(const Model &model);
     void End();
 
     void Submit();
@@ -215,51 +187,23 @@ private:
     SDL_GPUGraphicsPipeline *pipeline = NULL;
     SDL_GPUDepthStencilState depthStencilState = { };
 
-    FrameTextureHandle renderHandle;
 
     bool valid = false;
 };
 
-struct PipelineInfo
-{
-    enum class Cull
-    {
-        None,
-        Front,
-        Back,
-    };
-
-    bool canWriteDepth = true;
+// Set uniform buffer
+void SetFragmentUniform(const Model &handle,const void* data,const size_t &size);
+void SetVertexUniform(const Model &handle,const void* data,const size_t &size);
 
 
-    Cull cull = Cull::Back;
-};
+// Create
 
 
 
-int GetShaderVertexInput(const ShaderHandle &handle);
-
-struct UniformBuffer
-{
-    void* data = NULL;
-    size_t size = 0;
-};
-
-void SetVertexUniform(const ModelHandle &model,const void* data,const size_t &size);
-void SetFragmentUniform(const ModelHandle &model,const void* data,const size_t &size);
-
-glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
-// glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale);
-
-Handle<Shader> LoadShader(const char* path);
-Handle<Model> LoadModel(const char* path);
-
-Handle<Pipeline> CreatePipeline_Shadow(const Handle<Shader> &handle);
-//Handle<Pipeline> CreatePipeline(const Handle<Shader> &handle);
-
-Handle<FrameTexture> CreateRenderTextureHandle();
-
+// Upload to VRAM
 void UploadModel(const Handle<Model> &handle);
+
+
 void Init(const glm::ivec2 windowSize,const char* windowTitle);
 bool ShouldClose();
 void Close();

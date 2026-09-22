@@ -15,34 +15,6 @@
 #include <string>
 #include <vector>
 
-
-
-
-// eulerAngles is degrees
-inline glm::mat4 GetModelMatrix(const glm::vec3 &position,const glm::vec3 &anglesDegrees,const glm::vec3 &scale)
-{
-    glm::vec3 rad = glm::radians(anglesDegrees);
-
-    // 2. 各軸の個別のクォータニオンを作成
-    glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
-    glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
-    glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
-
-    glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
-
-    // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
-    rotation = qY * qX * qZ;    // Unity style
-
-    glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
-    glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
-    glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
-
-    // model matrix = position * rotation * scale
-    glm::mat4 model = positionMatrix * rotationMatrix * scaleMatrix;
-
-    return model;
-}
-
 inline glm::mat4 GetViewMatrix(const glm::vec3 &position,const glm::vec3 &targetPosition)
 {
     return glm::lookAt(position,targetPosition,glm::vec3(0.0f, 1.0f, 0.0f));
@@ -86,5 +58,30 @@ inline glm::vec3 GetRadianToVector(const glm::vec2 radian)
 }
 
 
+inline glm::mat4 GetModelMatrix_Normal(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
+{
+    glm::vec3 rad = glm::radians(anglesDegrees);
+
+    // 2. 各軸の個別のクォータニオンを作成
+    glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
+    glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
+    glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
+
+    glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
+
+    // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
+    rotation = qY * qX * qZ;    // Unity style
+
+    // glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
+    glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
+    glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
+
+    glm::mat4 RS = rotationMatrix * scaleMatrix;
+
+    // 逆行列の転置（※スケールに0が含まれないよう注意）
+    glm::mat3 normalMatrix3x3 = glm::transpose(glm::inverse(glm::mat3(RS)));
+
+    return glm::mat4(normalMatrix3x3);
+}
 
 #endif

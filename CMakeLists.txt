@@ -42,9 +42,11 @@ set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 
 set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/Main.cpp"
+
     "${EXE_SOURCE_PATH}/Framework.cpp"
     "${EXE_SOURCE_PATH}/UI.cpp"
     "${EXE_SOURCE_PATH}/Physics.cpp"
+    "${EXE_SOURCE_PATH}/Resource.cpp"
 
     "${IMGUI_SOURCE_PATH}/imgui.cpp"
     "${IMGUI_SOURCE_PATH}/imgui_draw.cpp"
