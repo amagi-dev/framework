@@ -1,26 +1,20 @@
 #include "3_resource/resource.hpp"
+#include "0_core/core.hpp"
 
 namespace resource
 {
-
-    struct Mesh
-    {
-        std::vector<glm::vec3> positions;
-        std::vector<glm::vec3> normals;
-        std::vector<glm::vec2> uvs;
-        std::vector<unsigned int> indices;
-    };
-
     struct Model
     {
         const std::string path = NULL;
-        std::vector<Mesh> mesh = { };
+        std::vector<core::Mesh> mesh = { };
     };
+
+
 
     std::vector<Model> models = { };
 
-    void LoadMeshFromNode_Recursive(std::vector<Mesh> *const mesh_out,const aiScene &scene,const aiNode &node);
-    void BuldMesh(Mesh *const mesh_out,const aiMesh& mesh);
+    void LoadMeshFromNode_Recursive(std::vector<core::Mesh> *const mesh_out,const aiScene &scene,const aiNode &node);
+    void BuldMesh(core::Mesh *const mesh_out,const aiMesh& mesh);
     SDL_GPUShader *const CreateShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const render::ShaderStage stage);
     void LoadFile(std::string *source_out,const char* path);
 
@@ -86,7 +80,14 @@ namespace resource
     }
 
 
-    void BuildMesh(Mesh *const mesh_out,const aiMesh& mesh)
+    void Upload_VRAM(const Model_Handle &handle)
+    {
+
+
+    }
+
+
+    void BuildMesh(core::Mesh *const mesh_out,const aiMesh& mesh)
     {
         if(mesh_out == NULL)
         {
@@ -100,9 +101,9 @@ namespace resource
             const aiFace face = mesh.mFaces[i];
             for(unsigned int j = 0; j < face.mNumIndices; j++)
             {
-                if(mesh_out->positions.size() > 0)
+                if(mesh_out->vertices.size() > 0)
                 {
-                    mesh_out->indices.emplace_back( mesh_out->positions.size() + face.mIndices[j]);
+                    mesh_out->indices.emplace_back( mesh_out->vertices.size() + face.mIndices[j]);
                 }
                 else
                 {
@@ -113,37 +114,40 @@ namespace resource
 
         for(unsigned int i = 0; i < mesh.mNumVertices; i++)
         {
+            core::Vertex vertex;
+
             // Positions
-            mesh_out->positions.emplace_back(glm::vec3(mesh.mVertices[i].x,mesh.mVertices[i].y,mesh.mVertices[i].z));
+            vertex.position = glm::vec3(mesh.mVertices[i].x,mesh.mVertices[i].y,mesh.mVertices[i].z);
 
             // Normals
             if(mesh.HasNormals())
             {
-                mesh_out->normals.emplace_back(glm::vec3(mesh.mNormals[i].x,mesh.mNormals[i].y,mesh.mNormals[i].z));
+                vertex.normal = glm::vec3(mesh.mNormals[i].x,mesh.mNormals[i].y,mesh.mNormals[i].z);
             }
             else
             {
-                mesh_out->normals.emplace_back(glm::vec3(1.0f,0,0));
+                vertex.normal = glm::vec3(0,0,-1);
             }
 
             // UVs
             if(mesh.mTextureCoords[0])
             {
-                mesh_out->uvs.emplace_back(glm::vec2(mesh.mTextureCoords[0][i].x,mesh.mTextureCoords[0][i].y));
+                vertex.uv = glm::vec2(mesh.mTextureCoords[0][i].x,mesh.mTextureCoords[0][i].y);
             }
             else
             {
-                mesh_out->uvs.emplace_back(glm::vec2(0.0f,0.0f));
+                vertex.uv = glm::vec2(0.0f,0.0f);
             }
 
+            mesh_out->vertices.emplace_back(vertex);
         }
     }
 
-    void LoadMeshFromNode_Recursive(std::vector<Mesh> *const mesh_out,const aiScene &scene,const aiNode &node)
+    void LoadMeshFromNode_Recursive(std::vector<core::Mesh> *const mesh_out,const aiScene &scene,const aiNode &node)
     {
         for(unsigned int i = 0; i < node.mNumMeshes; i++)
         {
-            mesh_out->push_back(Mesh{});
+            mesh_out->push_back(core::Mesh{});
             BuildMesh(&mesh_out->back(),*scene.mMeshes[node.mMeshes[i]]);
         }
 
@@ -152,4 +156,41 @@ namespace resource
             LoadMeshFromNode_Recursive(mesh_out,scene,*node.mChildren[i]);
         }
     }
+
+
+    Pipeline_Handle CreatePipeline(const render::handle &shader,const render::PipelineInfo &info)
+    {
+        return Pipeline_Handle{render::CreatePipeline(shader,info)};
+    }
+
+    RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type)
+    {
+        if(type == RenderTextureType::Color)
+        {
+            return RenderTexture_Handle{render::CreateRenderTexture_Color(size)};
+        }
+        else if(type == RenderTextureType::Depth)
+        {
+            return RenderTexture_Handle{render::CreateRenderTexture_Depth(size)};
+        }
+        else if(type == RenderTextureType::Shadow)
+        {
+            if(size.x != size.y)
+            {
+                SDL_Log("CreateRenderTexture(): Shadow map must be square");
+                SDL_Quit();
+            }
+
+            return RenderTexture_Handle{render::CreateRenderTexture_Shadow(size.x)};
+        }
+
+
+
+        SDL_Log("CreateRenderTexture(): Invalid type or size");
+        SDL_Quit();
+        return RenderTexture_Handle{0};
+
+    }
+
+
 }

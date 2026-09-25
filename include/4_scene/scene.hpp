@@ -20,13 +20,26 @@ namespace scene
     {
         float fov = 90.0f;
         float near = 0.1f;
-        float far = 1000.0f;
+        float far = 300.0f;
     };
 
     struct Mesh_Render
     {
         // MeshHandle handle;
         int handleTest = 0;
+    };
+
+    struct Actor
+    {
+        Transform transform;
+        Mesh_Render meshRender;
+    };
+
+    struct MainCamera
+    {
+        Transform transform;
+        Mesh_Render meshRender;
+        Camera camera;
     };
 }
 

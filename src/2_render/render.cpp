@@ -1,35 +1,110 @@
 #include "2_render/render.hpp"
+#include "0_core/core.hpp"
 
 
 namespace render
 {
-    void CreatePass_Color()
+
+    handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
     {
-        SDL_GPUColorTargetInfo colorTargetInfo = { 0 };
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUColorTargetInfo colorTargetInfo = {};
         SDL_zero(colorTargetInfo);
+        SDL_zero(info);
 
-    // colorTargetInfo.texture = swapchainTexture;                             // カラーターゲットテクスチャを指定
-        colorTargetInfo.clear_color = (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f };   // 黒背景
-        colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                         // 開始時にクリア
-        colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                       // 終了時に結果を保存
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT; // 16 bit float RGBA
+        info.width = size.x;                                      // size width
+        info.height = size.y;                                     // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
 
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        colorTargetInfo.texture = texture;                                          // カラーターゲットテクスチャを指定
+        colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // 黒背景
+        colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // 開始時にクリア
+        colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // 終了時に結果を保存
+
+        renderTextureColor.emplace_back(RenderTexture_Color{texture,colorTargetInfo,size,color});
+        return renderTextureColor.size() - 1;
     }
 
-    void CreatePass_Depth()
+
+    handle CreateRenderTexture_Depth(const glm::vec2 &size)
     {
 
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
         SDL_GPUDepthStencilTargetInfo depthInfo = {};
         SDL_zero(depthInfo);
+        SDL_zero(info);
 
-        // depthInfo.texture = resource::GetRenderTexture().texture; // depth texture
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
+        info.width = size.x;                              // size width
+        info.height = size.y;                             // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        depthInfo.texture = texture;                    // depth texture
         depthInfo.clear_depth = 1.0f;                   // clear depth value
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-
+        renderTextureDepth.emplace_back(RenderTexture_Depth{texture,depthInfo,size,depthInfo.clear_depth});
+        return renderTextureDepth.size() - 1;
     }
 
-    size_t CreateShader(const std::string &source)
+    handle CreateRenderTexture_Shadow(const float size)
+    {
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUDepthStencilTargetInfo depthInfo = {};
+        SDL_zero(depthInfo);
+        SDL_zero(info);
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
+        info.width = size;                              // size width
+        info.height = size;                             // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        depthInfo.texture = texture;                    // depth texture
+        depthInfo.clear_depth = 1.0f;                   // clear depth value
+        depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+        depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
+
+        renderTextureShadow.emplace_back(RenderTexture_Shadow{texture,depthInfo,size});
+        return renderTextureShadow.size() - 1;
+    }
+
+    handle CreateShader(const std::string &source)
     {
         SDL_ShaderCross_GraphicsShaderMetadata vertexMetadata = { };
         SDL_ShaderCross_GraphicsShaderMetadata fragmentMetadata = { };
@@ -42,7 +117,7 @@ namespace render
         return render::shaders.size() - 1;
     }
 
-    size_t CreatePipeline(const Shader &shader,const PipelineInfo &info)
+    handle CreatePipeline(const handle &shader,const PipelineInfo &info)
     {
 
         SDL_GPUVertexAttribute attribute[3];
@@ -95,8 +170,8 @@ namespace render
         SDL_zero(pipelineInfo);
 
         // Shader program set
-        pipelineInfo.vertex_shader = (SDL_GPUShader*)shader.vertex;
-        pipelineInfo.fragment_shader = (SDL_GPUShader*)shader.fragment;
+        pipelineInfo.vertex_shader = (SDL_GPUShader*)shaders.at(shader).vertex;
+        pipelineInfo.fragment_shader = (SDL_GPUShader*)shaders.at(shader).fragment;
 
         pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
         pipelineInfo.vertex_input_state = input;
@@ -145,7 +220,6 @@ namespace render
             pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
         }
 
-
         pipelineInfo.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;     // Counter-clockwise
         pipelineInfo.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;                    // Solid fill
         pipelineInfo.depth_stencil_state.enable_stencil_test = false;                       // Disable stencil test
@@ -162,6 +236,192 @@ namespace render
         pipelines.emplace_back(Pipeline{pipeline,info});
 
         return pipelines.size() - 1;
+    }
+
+    void Upload_VRAM(const std::vector<core::Mesh> &meshs)
+    {
+        //for(const core::Mesh &mesh : meshs)
+        core::Mesh mesh = meshs.at(0);
+        {
+            MeshBuffer buffer;
+
+            {
+                // Index buffer
+
+                SDL_GPUBufferCreateInfo createInfo = { };
+                SDL_zero(createInfo);
+
+
+                SDL_GPUTransferBufferCreateInfo transferInfo = { };
+                SDL_zero(transferInfo);
+
+                SDL_GPUBufferRegion region = { };
+                SDL_zero(region);
+
+                SDL_GPUTransferBufferLocation location = { };
+                SDL_zero(location);
+
+                createInfo.size = sizeof(mesh.indices.at(0)) * mesh.indices.size();
+                createInfo.usage = SDL_GPU_BUFFERUSAGE_INDEX;
+
+                buffer.index = SDL_CreateGPUBuffer(device,&createInfo);
+                if(buffer.index == NULL)
+                {
+                    SDL_Log("Failed to create index buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+                transferInfo.size = sizeof(mesh.indices.at(0)) * mesh.indices.size();
+
+                SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
+                if(transferBuffer == NULL)
+                {
+                    SDL_Log("Failed to create transfer buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                // Transfer
+                void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
+                if(dataPointer == NULL)
+                {
+                    SDL_Log("Failed to map transfer buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_memcpy(dataPointer,mesh.indices.data(),sizeof(mesh.indices.at(0)) * mesh.indices.size());
+                SDL_UnmapGPUTransferBuffer(device,transferBuffer);
+
+
+                SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
+                if(command == NULL)
+                {
+                    SDL_Log("Failed to acquire command buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
+                if(copyPass == NULL)
+                {
+                    SDL_Log("Failed to begin copy pass: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                location.transfer_buffer = transferBuffer;
+                location.offset = 0;
+
+                region.size = sizeof(mesh.indices.at(0)) * mesh.indices.size();
+                region.offset = 0;
+                region.buffer = buffer.index;
+
+                SDL_UploadToGPUBuffer(copyPass,&location,&region,false);
+
+                SDL_EndGPUCopyPass(copyPass);
+
+                if(SDL_SubmitGPUCommandBuffer(command) == false)
+                {
+                    SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                if(SDL_WaitForGPUIdle(device) == false)
+                {
+                    SDL_Log("Failed to wait for GPU idle: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
+            }
+
+
+            // vertex buffer
+            {
+                SDL_GPUBufferCreateInfo createInfo = { };
+                SDL_zero(createInfo);
+
+                SDL_GPUTransferBufferCreateInfo transferInfo = { };
+                SDL_zero(transferInfo);
+
+                SDL_GPUBufferRegion region = { };
+                SDL_zero(region);
+
+                SDL_GPUTransferBufferLocation location = { };
+                SDL_zero(location);
+
+
+                createInfo.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+                createInfo.size = sizeof(mesh.vertices.at(0)) * mesh.vertices.size();
+
+                buffer.vertex = SDL_CreateGPUBuffer(device,&createInfo);
+                if(buffer.vertex == NULL)
+                {
+                    SDL_Log("Failed to create vertex buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                transferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+                transferInfo.size = sizeof(mesh.vertices.at(0)) * mesh.vertices.size();
+
+                SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device,&transferInfo);
+                if(transferBuffer == NULL)
+                {
+                    SDL_Log("Failed to create transfer buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                void* dataPointer = SDL_MapGPUTransferBuffer(device,transferBuffer,false);
+                if(dataPointer == NULL)
+                {
+                    SDL_Log("Failed to map transfer buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_memcpy(dataPointer,mesh.vertices.data(),sizeof(mesh.vertices.at(0)) * mesh.vertices.size());
+                SDL_UnmapGPUTransferBuffer(device,transferBuffer);
+
+                SDL_GPUCommandBuffer* command = SDL_AcquireGPUCommandBuffer(device);
+                if(command == NULL)
+                {
+                    SDL_Log("Failed to acquire command buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(command);
+                if(copyPass == NULL)
+                {
+                    SDL_Log("Failed to begin copy pass: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                location.transfer_buffer = transferBuffer;
+                location.offset = 0;
+
+                region.buffer = buffer.vertex;
+                region.offset = 0;
+                region.size = sizeof(mesh.vertices.at(0)) * mesh.vertices.size();
+
+                SDL_UploadToGPUBuffer(copyPass,&location,&region,false);
+
+                SDL_EndGPUCopyPass(copyPass);
+
+                if(SDL_SubmitGPUCommandBuffer(command) == false)
+                {
+                    SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                if(SDL_WaitForGPUIdle(device) == false)
+                {
+                    SDL_Log("Failed to wait for GPU idle: %s", SDL_GetError());
+                    SDL_Quit();
+                }
+
+                SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
+            }
+
+            meshBuffers.push_back(buffer);  //add data
+        }
+
     }
 
     inline void Initialize()

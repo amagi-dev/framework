@@ -50,6 +50,20 @@
  * */
 namespace core
 {
+    struct Vertex
+    {
+        glm::vec3 position;
+        glm::vec3 normal;
+        glm::vec2 uv;
+
+    };
+
+    struct Mesh
+    {
+        std::vector<Vertex> vertices;
+        std::vector<unsigned int> indices;
+    };
+
 
     inline void Error_Assert(const char* message)
     {

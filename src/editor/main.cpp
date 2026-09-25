@@ -6,6 +6,8 @@ int main()
     platform::Initialize(glm::ivec2(2560,1440),"SDL3 GPU Test");
     render::Initialize();
 
+    scene::Actor actor;
+    scene::MainCamera mainCamera;
 
     while(platform::ShouldClose() == false)
     {
