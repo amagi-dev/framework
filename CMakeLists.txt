@@ -4,7 +4,6 @@ cmake_minimum_required(VERSION 3.16)
 set(CMAKE_CXX_COMPILER "clang++")
 set(CMAKE_C_COMPILER "clang")
 
-
 # project
 set(PROJECT_NAME "app")
 set(PROJECT_VERSION "1.0.0")
@@ -41,6 +40,12 @@ set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 
 
 set(EXE_SOURCE_LIST
+    "${EXE_SOURCE_PATH}/0_core/core.cpp"
+
+    "${EXE_SOURCE_PATH}/1_platform/platform.cpp"
+    "${EXE_SOURCE_PATH}/2_render/render.cpp"
+    "${EXE_SOURCE_PATH}/3_resource/resource.cpp"
+
     "${EXE_SOURCE_PATH}/editor/main.cpp"
 
 

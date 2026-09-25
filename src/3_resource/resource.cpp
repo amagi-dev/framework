@@ -15,7 +15,6 @@ namespace resource
 
     void LoadMeshFromNode_Recursive(std::vector<core::Mesh> *const mesh_out,const aiScene &scene,const aiNode &node);
     void BuldMesh(core::Mesh *const mesh_out,const aiMesh& mesh);
-    SDL_GPUShader *const CreateShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const render::ShaderStage stage);
     void LoadFile(std::string *source_out,const char* path);
 
     Model_Handle LoadModel(const char* path);
@@ -29,7 +28,6 @@ namespace resource
 
         return Shader_Handle{path,render::CreateShader(source)};
     }
-
 
     void LoadFile(std::string *source_out,const char* path)
     {

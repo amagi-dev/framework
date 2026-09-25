@@ -13,6 +13,7 @@
 namespace render
 {
 
+
     struct MeshBuffer
     {
         SDL_GPUBuffer *vertex = NULL;
@@ -100,6 +101,11 @@ namespace render
 
     void Initialize();   // initialize SDL3 GPU device
 
+    //
+    void Clear();
+
+
+
     // render texture
     handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
     handle CreateRenderTexture_Depth(const glm::vec2 &size);
@@ -110,8 +116,8 @@ namespace render
 
     // shader
     handle CreateShader(const std::string &source);
-    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage);
 
+    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage);
     //VRAM upload
     void Upload_VRAM(const std::vector<core::Mesh> &meshs);
 

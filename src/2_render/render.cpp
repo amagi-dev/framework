@@ -1,5 +1,5 @@
 #include "2_render/render.hpp"
-#include "0_core/core.hpp"
+// #include "0_core/core.hpp"
 
 
 namespace render
@@ -104,13 +104,98 @@ namespace render
         return renderTextureShadow.size() - 1;
     }
 
+
+
+SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage)
+{
+    SDL_GPUShader* program = NULL;
+
+    size_t size = source.size();
+    SDL_ShaderCross_HLSL_Info hlsl = { };
+    SDL_zero(hlsl);
+
+    hlsl.source = source.c_str();
+    hlsl.props = SDL_CreateProperties();
+
+    if(stage == ShaderStage::Vertex)
+    {
+        hlsl.entrypoint = "Vertex_Main";
+        hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
+    }
+    else if(stage == ShaderStage::Fragment)
+    {
+        hlsl.entrypoint = "Fragment_Main";
+        hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT;
+    }
+
+    if(hlsl.entrypoint == NULL)
+    {
+        SDL_Log("CompileShader(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    void* spirv = SDL_ShaderCross_CompileSPIRVFromHLSL(&hlsl,&size);
+    if(spirv == NULL)
+    {
+        SDL_Log("CompileShader(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_ShaderCross_GraphicsShaderMetadata *metadata = SDL_ShaderCross_ReflectGraphicsSPIRV((Uint8*)spirv,size,props);
+
+    if(metadata == NULL)
+    {
+        SDL_Log("CompileShader(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    SDL_GPUShaderCreateInfo shaderInfo;
+    SDL_zero(shaderInfo);
+
+    shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
+
+    if(stage == ShaderStage::Vertex)
+    {
+        shaderInfo.entrypoint = "Vertex_Main";
+        shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
+    }
+    else if(stage == ShaderStage::Fragment)
+    {
+        shaderInfo.entrypoint = "Fragment_Main";
+        shaderInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+    }
+
+    if(shaderInfo.entrypoint == NULL)
+    {
+        SDL_Log("CompileShader(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+
+    shaderInfo.code = (const Uint8*)spirv;
+    shaderInfo.code_size = size;
+    shaderInfo.num_samplers = metadata->resource_info.num_samplers;
+    shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
+    shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;
+    shaderInfo.num_uniform_buffers = metadata->resource_info.num_uniform_buffers;
+
+    program = SDL_CreateGPUShader(device,&shaderInfo);
+    if(program == NULL)
+    {
+        SDL_Log("CompileShader(): %s",SDL_GetError());
+        SDL_Quit();
+    }
+    *metadata_out = *metadata;
+    return program;
+}
+
     handle CreateShader(const std::string &source)
     {
         SDL_ShaderCross_GraphicsShaderMetadata vertexMetadata = { };
         SDL_ShaderCross_GraphicsShaderMetadata fragmentMetadata = { };
 
-        SDL_GPUShader *const vertexShader = render::CompileShader(&vertexMetadata,source,render::ShaderStage::Vertex);
-        SDL_GPUShader *const fragmentShader = render::CompileShader(&fragmentMetadata,source,render::ShaderStage::Fragment);
+        SDL_GPUShader *const vertexShader = CompileShader(&vertexMetadata,source,render::ShaderStage::Vertex);
+        SDL_GPUShader *const fragmentShader = CompileShader(&fragmentMetadata,source,render::ShaderStage::Fragment);
 
         render::shaders.emplace_back(render::Shader{vertexShader,fragmentShader});
 
@@ -164,7 +249,7 @@ namespace render
         SDL_GPUColorTargetDescription colorDescription;
         SDL_zero(colorDescription);
         colorDescription.blend_state.enable_blend = false; // Alpha blend
-        colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::window);
+        colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::GetWindow());
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo;
         SDL_zero(pipelineInfo);
@@ -424,7 +509,7 @@ namespace render
 
     }
 
-    inline void Initialize()
+    void Initialize()
     {
 
         device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC,true,NULL);
@@ -432,32 +517,32 @@ namespace render
         if (device == NULL)
         {
             SDL_Log("GPU Device creation failed: %s", SDL_GetError());
-            SDL_DestroyWindow(platform::window);
+            SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
         }
 
-        if(SDL_ClaimWindowForGPUDevice(device,platform::window) == false)
+        if(SDL_ClaimWindowForGPUDevice(device,platform::GetWindow()) == false)
         {
             SDL_Log("Claim window failed: %s", SDL_GetError());
 
             SDL_DestroyGPUDevice(device);
-            SDL_DestroyWindow(platform::window);
+            SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
         }
 
-        if (SDL_WindowSupportsGPUSwapchainComposition(device,platform::window,SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084) == true)
+        if (SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084) == true)
         {
-            SDL_SetGPUSwapchainParameters(device,platform::window,SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+            SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
         }
-        else if(SDL_WindowSupportsGPUSwapchainComposition(device,platform::window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR) == true)
+        else if(SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR) == true)
         {
-            SDL_SetGPUSwapchainParameters(device,platform::window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+            SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
         }
         else
         {
             SDL_Log("Swapchain composition not supported: %s", SDL_GetError());
             SDL_DestroyGPUDevice(device);
-            SDL_DestroyWindow(platform::window);
+            SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
         }
 

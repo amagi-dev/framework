@@ -41,6 +41,7 @@ namespace scene
         Mesh_Render meshRender;
         Camera camera;
     };
+
 }
 
 #endif
