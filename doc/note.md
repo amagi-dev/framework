@@ -100,3 +100,92 @@ HLSL（特にDirectX 11以降やVulkan向けのコンパイル）では、
 
 
 
+# Design
+
+##
+
+
+
+## 設計思想
+
+-シンプル
+-簡単
+
+## アセット管理
+
+- すべてハンドル管理
+- vectorで管理する
+- Handle構造体でそれぞれのアセット識別する
+
+## コーディングルール
+
+### 関数名
+
+- アッパーキャメルケース
+
+### 関数の引数
+
+- 引数の型は`const`参照で渡す
+- 引数は`&`する (int,float,double,boolean,charは除く)
+- 参照先が変更される場合は`*`参照で渡す
+- 参照先が変更される引数は一番左側に記述する
+
+```cpp
+void foo( MeshData *const meshData, const std::string& name,const int id);
+```
+
+## Shader
+
+### register() について
+
+#### 頂点
+(bn,space1) Uniform
+
+#### フラグメント
+(bn,space3) Uniform
+
+
+
+
+# Functions
+
+## Init
+
+初期化
+
+## Close
+
+終了処理
+
+
+## LoadShaderFile()
+
+シェーダーファイル(.hlsl)をロードしてコンパイル(SPIR-V)する。
+
+
+## シェーダ利用関係について
+
+シェーダーはPipeline通して利用する
+
+
+
+### ロードデータ関係
+ストレージからロードする関数はLoad系にする
+構造体名には TextureFileなどのFileという名前をつける
+
+
+### パイプラインで指定するもの
+
+- ラスタライザ
+- ブレンド状態
+- 頂点入力状態
+- 深度テスト
+- 頂点を三角形、点、線どうするか？
+
+
+
+
+
+
+
+

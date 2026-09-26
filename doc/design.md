@@ -1,39 +1,42 @@
-# Design
+# データ構造
 
-## 設計思想
 
--シンプル
--簡単
 
-## アセット管理
 
-- すべてハンドル管理
-- vectorで管理する
-- Handle構造体でそれぞれのアセット識別する
+# 0 core
 
-## コーディングルール
+- 数学
+- 共通データ　構造体、など
 
-### 関数名
+# 1 platform
+PCなのでここではwidonw
 
-- アッパーキャメルケース
 
-### 関数の引数
+# 2 render
+描画を管理する
+VRAMデータ管理を管理
 
-- 引数の型は`const`参照で渡す
-- 引数は`&`する (int,float,double,boolean,charは除く)
-- 参照先が変更される場合は`*`参照で渡す
-- 参照先が変更される引数は一番左側に記述する
 
-```cpp
-void foo( MeshData *const meshData, const std::string& name,const int id);
-```
+# 3 resource
+RAMリソースをrenderをハンドルで管理する
 
-## Shader
+# 4 scene
+シーンを管理する
 
-### register() について
 
-#### 頂点
-(bn,space1) Uniform
 
-#### フラグメント
-(bn,space3) Uniform
+## オブジェクトデータについて
+Transform,MeshRenderer,Material とりえずこのデータを一つのオブジェクトデータとする。
+Collisionは後で入れる。
+
+
+## 描画データとは
+
+- mesh
+- material
+    - textureID
+    - shaderID
+    - uniformBufferID
+とりえずこの3つを描画データとする。
+
+

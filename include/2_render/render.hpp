@@ -3,6 +3,7 @@
 
 #include "1_platform/platform.hpp"
 
+#include <SDL3/SDL_gpu.h>
 #include <vector>
 #include <string>
 
@@ -12,30 +13,14 @@
  * */
 namespace render
 {
-
-
     struct MeshBuffer
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
+
+        core::UniformBuffer uniform = { };
     };
 
-    using handle = unsigned long;
-
-
-    enum class Culling
-    {
-        Front,
-        Back,
-        None,
-    };
-
-    struct PipelineInfo
-    {
-        bool canWriteDepth = true;
-        bool canWriteColor = true;
-        Culling cull = Culling::Back;
-    };
 
     struct PassInfo
     {
@@ -88,23 +73,21 @@ namespace render
 
     struct Shader
     {
-        const SDL_GPUShader *fragment = NULL;
         const SDL_GPUShader *vertex = NULL;
+        const SDL_GPUShader *fragment = NULL;
     };
 
     struct Pipeline
     {
-        const SDL_GPUGraphicsPipeline *program = NULL;
-        const PipelineInfo info = { };
+        SDL_GPUGraphicsPipeline *program = NULL;
     };
 
 
     void Initialize();   // initialize SDL3 GPU device
 
-    //
-    void Clear();
-
-
+    // clear render texture
+    void Clear(const handle &renderTexture,const handle &pipeline);
+    void Submit();
 
     // render texture
     handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
@@ -112,26 +95,46 @@ namespace render
     handle CreateRenderTexture_Shadow(const float size);
 
     // pipeline
-    handle CreatePipeline(const handle &shader,const PipelineInfo &info);
+    handle CreatePipeline(const handle &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull);
 
     // shader
     handle CreateShader(const std::string &source);
 
+    // shader compile
     SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage);
+
     //VRAM upload
-    void Upload_VRAM(const std::vector<core::Mesh> &meshs);
+    void Upload(const std::vector<core::Mesh> &meshs);
 
-    static std::vector<RenderTexture_Color> renderTextureColor;
-    static std::vector<RenderTexture_Depth> renderTextureDepth;
-    static std::vector<RenderTexture_Shadow> renderTextureShadow;
+    // uniform buffer
+    void SetUniformBuffer(const handle &model,const core::UniformBuffer &buffer);
 
-    static std::vector<Shader> shaders;
-    static std::vector<Pipeline> pipelines;
+    class CommandBuffer
+    {
+    public:
+        CommandBuffer();
 
-    static std::vector<MeshBuffer> meshBuffers;
-    static std::vector<SDL_GPUSampler*> samplers;
-    static SDL_GPUDevice* device = NULL;
+    };
 
+    class RenderScene
+    {
+    public:
+        RenderScene() = default;
+
+        virtual void Add(core::RenderData &data) = 0;
+
+        void setRenderTexture(const handle &renderColor,const handle &renderDepth,const handle &pipeline);
+
+        void Clear();
+        void Submit();
+    protected:
+        RenderTexture_Color color;
+        RenderTexture_Depth depth;
+        Pipeline pipeline;
+        SDL_GPURenderPass *renderPass = NULL;
+
+        std::vector<core::RenderData> renderDatas;
+    };
 }
 
 #endif

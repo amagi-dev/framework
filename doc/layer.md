@@ -1,6 +1,0 @@
-# レイヤーについて
-
-## core
-
-- Math
-- Random

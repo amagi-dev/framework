@@ -1,5 +1,6 @@
 #include "3_resource/resource.hpp"
 #include "0_core/core.hpp"
+#include <SDL3/SDL_log.h>
 
 namespace resource
 {
@@ -7,6 +8,7 @@ namespace resource
     {
         const std::string path = NULL;
         std::vector<core::Mesh> mesh = { };
+        bool isUploadGPU = false;
     };
 
 
@@ -25,7 +27,6 @@ namespace resource
     {
         std::string source;
         LoadFile(&source,path);
-
         return Shader_Handle{path,render::CreateShader(source)};
     }
 
@@ -74,14 +75,25 @@ namespace resource
         LoadMeshFromNode_Recursive(&models.back().mesh,*scene,*scene->mRootNode);
 
         return Model_Handle{path,(models.size() - 1)};
-
     }
 
 
     void Upload_VRAM(const Model_Handle &handle)
     {
+        if(handle.id >= models.size())
+        {
+            SDL_LogDebug(SDL_LOG_CATEGORY_INPUT,"Invalid model handle: %s",handle.path.c_str());
+            return;
+        }
 
+        if(models.at(handle.id).isUploadGPU == true)
+        {
+            SDL_LogDebug(SDL_LOG_CATEGORY_GPU,"This model is already uploaded to GPU: %s",models.at(handle.id).path.c_str());
+            return;
+        }
 
+        render::Upload(models.at(handle.id).mesh);
+        models.at(handle.id).isUploadGPU = true;
     }
 
 
@@ -156,9 +168,9 @@ namespace resource
     }
 
 
-    Pipeline_Handle CreatePipeline(const render::handle &shader,const render::PipelineInfo &info)
+    Pipeline_Handle CreatePipeline(const Shader_Handle &shader,const PipelineInfo &info)
     {
-        return Pipeline_Handle{render::CreatePipeline(shader,info)};
+        return Pipeline_Handle{render::CreatePipeline(shader.id,info.canWriteColor,info.canWriteDepth,info.cull)};
     }
 
     RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type)

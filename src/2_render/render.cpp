@@ -1,9 +1,22 @@
 #include "2_render/render.hpp"
+#include "1_platform/platform.hpp"
 // #include "0_core/core.hpp"
 
 
 namespace render
 {
+
+    static std::vector<RenderTexture_Color> renderTextureColor;
+    static std::vector<RenderTexture_Depth> renderTextureDepth;
+    static std::vector<RenderTexture_Shadow> renderTextureShadow;
+
+    static std::vector<Shader> shaders;
+    static std::vector<Pipeline> pipelines;
+
+    static std::vector<MeshBuffer> meshBuffers;
+    static std::vector<SDL_GPUSampler*> samplers;
+
+    static SDL_GPUDevice* device = NULL;
 
     handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
     {
@@ -14,9 +27,9 @@ namespace render
         SDL_zero(info);
 
         info.type = SDL_GPU_TEXTURETYPE_2D;
-        info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT; // 16 bit float RGBA
-        info.width = size.x;                                      // size width
-        info.height = size.y;                                     // size height
+        info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;     // 16 bit float RGBA
+        info.width = size.x;                                        // size width
+        info.height = size.y;                                       // size height
         info.layer_count_or_depth = 1;
         info.num_levels = 1;
         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
@@ -202,7 +215,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         return render::shaders.size() - 1;
     }
 
-    handle CreatePipeline(const handle &shader,const PipelineInfo &info)
+    handle CreatePipeline(const handle &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull)
     {
 
         SDL_GPUVertexAttribute attribute[3];
@@ -263,7 +276,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         pipelineInfo.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
 
         // Write color target
-        if(info.canWriteColor == true)
+        if(canWriteColor == true)
         {
             pipelineInfo.target_info.color_target_descriptions = &colorDescription; // Color target description
             pipelineInfo.target_info.num_color_targets = 1;
@@ -275,7 +288,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         }
 
         // Write depth target
-        if(info.canWriteDepth == true)
+        if(canWriteDepth == true)
         {
             pipelineInfo.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;    // Depth format
 
@@ -292,15 +305,15 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
             pipelineInfo.target_info.has_depth_stencil_target = false;
         }
 
-        if(info.cull == Culling::Back)
+        if(cull == core::Culling::Back)
         {
             pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
         }
-        else if(info.cull == Culling::Front)
+        else if(cull == core::Culling::Front)
         {
             pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_FRONT;
         }
-        else if(info.cull == Culling::None)
+        else if(cull == core::Culling::None)
         {
             pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
         }
@@ -318,12 +331,13 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         }
 
 
-        pipelines.emplace_back(Pipeline{pipeline,info});
+        pipelines.emplace_back(Pipeline{pipeline});
 
         return pipelines.size() - 1;
     }
 
-    void Upload_VRAM(const std::vector<core::Mesh> &meshs)
+
+    void Upload(const std::vector<core::Mesh> &meshs)
     {
         //for(const core::Mesh &mesh : meshs)
         core::Mesh mesh = meshs.at(0);
@@ -507,6 +521,67 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
             meshBuffers.push_back(buffer);  //add data
         }
 
+    }
+
+
+    static SDL_GPUCommandBuffer* commandList = NULL;
+    static SDL_GPURenderPass* renderPass = NULL;
+
+    void RenderScene::setRenderTexture(const handle &renderColor,const handle &renderDepth,const handle &pipeline)
+    {
+        this->pipeline = pipelines.at(pipeline);
+        color = renderTextureColor.at(renderColor);
+        depth = renderTextureDepth.at(renderDepth);
+    }
+
+    void RenderScene::Clear()
+    {
+
+        commandList = SDL_AcquireGPUCommandBuffer(device);
+
+        if(commandList == NULL)
+        {
+            SDL_Log("SDL_AcquireGPUCommandBuffer(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        if(color.texture == NULL)
+        {
+            SDL_Log("Clear(): RenderTexture_Color texture is NULL");
+            SDL_Quit();
+            return;
+        }
+
+        if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,platform::GetWindow(),&color.texture,NULL,NULL) == false)
+        {
+            SDL_SubmitGPUCommandBuffer(commandList);
+            return;
+        }
+
+
+        // ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList); // ImGui
+
+        renderPass = SDL_BeginGPURenderPass(commandList,&color.info,1,NULL);
+
+        if(renderPass == NULL)
+        {
+            SDL_Log("Failed to begin render pass: %s", SDL_GetError());
+            return;
+        }
+
+        SDL_BindGPUGraphicsPipeline(renderPass,pipeline.program); // bind pipeline
+    }
+
+
+    void RenderScene::Submit()
+    {
+        // ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),commandList,renderPass);
+        SDL_EndGPURenderPass(renderPass);
+        if(SDL_SubmitGPUCommandBuffer(commandList) == false)
+        {
+            SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
+            SDL_Quit();
+        }
     }
 
     void Initialize()

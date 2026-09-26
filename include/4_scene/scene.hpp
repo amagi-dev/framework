@@ -1,8 +1,10 @@
 #ifndef ___SCENE_HPP___
 #define ___SCENE_HPP___
 
+#include "2_render/render.hpp"
 #include "3_resource/resource.hpp"
 #include "ImVectorEditor.h"
+#include "imgui_internal.h"
 
 #include <vector>
 #include <string>
@@ -16,31 +18,40 @@ namespace scene
         glm::vec3 scale = glm::vec3(1.0f, 1.0f, 1.0f);
     };
 
-    struct Camera
-    {
-        float fov = 90.0f;
-        float near = 0.1f;
-        float far = 300.0f;
-    };
 
-    struct Mesh_Render
-    {
-        // MeshHandle handle;
-        int handleTest = 0;
-    };
 
-    struct Actor
+
+    struct Object
     {
+        resource::Shader_Handle shader;
+        resource::Model_Handle model;
+
+        core::RenderData  renderData;
         Transform transform;
-        Mesh_Render meshRender;
     };
 
-    struct MainCamera
+
+
+
+
+    class RenderScene : public render::RenderScene
     {
-        Transform transform;
-        Mesh_Render meshRender;
-        Camera camera;
+    public:
+        RenderScene()
+        {
+
+        };
+
+        virtual void Add(core::RenderData &data) override
+        {
+            renderDatas.push_back(data);
+
+
+        }
+
     };
+
+
 
 }
 

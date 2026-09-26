@@ -19,6 +19,16 @@ namespace resource
         Shadow,
     };
 
+    struct PipelineInfo
+    {
+        bool canWriteDepth = true;
+        bool canWriteColor = true;
+
+        core::Culling cull = core::Culling::Back;
+    };
+
+
+
     struct Model_Handle
     {
         const std::string path = NULL;
@@ -43,7 +53,7 @@ namespace resource
     };
 
     RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type);
-    Pipeline_Handle CreatePipeline(const render::handle &shader,const render::PipelineInfo &info);
+    Pipeline_Handle CreatePipeline(const Shader_Handle &shader,const PipelineInfo &info);
 
     Model_Handle LoadModel(const char* path);
     Shader_Handle LoadShader(const char* path);

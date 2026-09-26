@@ -48,8 +48,12 @@
 
 /*NOTE: Math,Error,Log,Memory
  * */
+
+using handle = unsigned long;
 namespace core
 {
+
+
     struct Vertex
     {
         glm::vec3 position;
@@ -62,6 +66,35 @@ namespace core
     {
         std::vector<Vertex> vertices;
         std::vector<unsigned int> indices;
+    };
+
+    struct UniformBuffer
+    {
+        void* vertexData = NULL;
+        size_t vertexSize = 0;
+
+        void* fragmentData = NULL;
+        size_t fragmentSize = 0;
+
+    };
+
+    enum class Culling
+    {
+        Front,
+        Back,
+        None,
+    };
+
+
+    struct RenderData
+    {
+        void* vertexUniformData = NULL;
+        void* fragmentUniformData = NULL;
+        size_t vertexUniformSize = 0;
+        size_t fragmentUniformSize = 0;
+
+        handle meshHandle = 0;
+        handle shaderHandle = 0;
     };
 
 
@@ -103,6 +136,11 @@ namespace core
 
     }
 
+
+    inline glm::mat4 GetViewProjectionMatrix(const glm::mat4 &projection,const glm::mat4 &view)
+    {
+        return projection * view;
+    }
 }
 
 
