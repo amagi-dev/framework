@@ -19,39 +19,6 @@ namespace resource
         Shadow,
     };
 
-    struct PipelineInfo
-    {
-        bool canWriteDepth = true;
-        bool canWriteColor = true;
-
-        core::Culling cull = core::Culling::Back;
-    };
-
-
-
-    struct Model_Handle
-    {
-        const std::string path = NULL;
-        const unsigned long id = 0;
-        bool isUploadGPU = false;
-    };
-
-    struct Shader_Handle
-    {
-        const std::string path = NULL;
-        const unsigned long id = 0;
-    };
-
-    struct Pipeline_Handle
-    {
-        const unsigned long id = 0;
-    };
-
-    struct RenderTexture_Handle
-    {
-        const unsigned long id = 0;
-    };
-
     RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type);
     Pipeline_Handle CreatePipeline(const Shader_Handle &shader,const PipelineInfo &info);
 

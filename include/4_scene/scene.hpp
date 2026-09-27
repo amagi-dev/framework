@@ -18,27 +18,26 @@ namespace scene
         glm::vec3 scale = glm::vec3(1.0f, 1.0f, 1.0f);
     };
 
-
-
-
     struct Object
     {
         resource::Shader_Handle shader;
         resource::Model_Handle model;
 
         core::RenderData  renderData;
+        core::Material material;
         Transform transform;
     };
 
 
-
-
-
-    class RenderScene : public render::RenderScene
+    class Render : public render::Scene
     {
     public:
-        RenderScene()
+        Render()
         {
+            objects.push_back(Object{});
+            objects.end().shader = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
+
+
 
         };
 
@@ -48,7 +47,8 @@ namespace scene
 
 
         }
-
+    private:
+        std::vector<Object> objects;
     };
 
 

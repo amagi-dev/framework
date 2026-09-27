@@ -45,7 +45,7 @@ namespace platform
 
         while(SDL_PollEvent(&event))
         {
-            // ImGui_ImplSDL3_ProcessEvent(&event);
+            ImGui_ImplSDL3_ProcessEvent(&event);
             if(event.key.scancode == SDL_SCANCODE_ESCAPE)
             {
                 return true;

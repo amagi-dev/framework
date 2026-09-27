@@ -13,9 +13,9 @@
 #include <SDL3_image/SDL_image.h>
 
 
+#include <SDL3_shadercross/SDL_shadercross.h>
 
 #include <imgui.h>
-#include <SDL3_shadercross/SDL_shadercross.h>
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_sdlgpu3.h>
 
@@ -30,8 +30,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-
-
 
 #include <memory.h>
 #include <stdlib.h>
@@ -53,6 +51,29 @@ using handle = unsigned long;
 namespace core
 {
 
+    struct Pipeline{};
+    struct Shader{};
+    struct RenderTexture_Color{};
+    struct RenderTexture_Depth{};
+    struct RenderTexture_Shadow{};
+
+    template<typename T>
+    class Handle
+    {
+    public:
+        Handle(handle h) : id(h)
+        {
+
+        }
+
+        handle getId() const
+        {
+            return id;
+        }
+    private:
+        const handle id;
+
+    };
 
     struct Vertex
     {
@@ -86,16 +107,31 @@ namespace core
     };
 
 
-    struct RenderData
+    enum class ShaderStage
     {
+        Vertex,
+        Fragment,
+    };
+
+    struct Material
+    {
+        handle shaderHandle = 0;
+        handle textureHandle = 0;
+
         void* vertexUniformData = NULL;
         void* fragmentUniformData = NULL;
         size_t vertexUniformSize = 0;
         size_t fragmentUniformSize = 0;
+    };
 
+    struct RenderData
+    {
         handle meshHandle = 0;
         handle shaderHandle = 0;
+
+        Material material;
     };
+
 
 
     inline void Error_Assert(const char* message)
@@ -117,7 +153,6 @@ namespace core
     {
         glm::vec3 rad = glm::radians(anglesDegrees);
 
-        // 2. 各軸の個別のクォータニオンを作成
         glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
         glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
         glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));

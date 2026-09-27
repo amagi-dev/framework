@@ -29,7 +29,6 @@ RAMリソースをrenderをハンドルで管理する
 Transform,MeshRenderer,Material とりえずこのデータを一つのオブジェクトデータとする。
 Collisionは後で入れる。
 
-
 ## 描画データとは
 
 - mesh
@@ -38,5 +37,9 @@ Collisionは後で入れる。
     - shaderID
     - uniformBufferID
 とりえずこの3つを描画データとする。
+
+
+## Handle IDについて
+型はsize_t
 
 

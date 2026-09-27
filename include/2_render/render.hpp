@@ -13,45 +13,16 @@
  * */
 namespace render
 {
-    struct MeshBuffer
+
+    struct Mesh
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
-
-        core::UniformBuffer uniform = { };
-    };
-
-
-    struct PassInfo
-    {
-        glm::vec3 clearColor = glm::vec3(0.0f, 0.0f, 0.0f);
-        float clearDepth = 1.0f;
-
-        enum class Type
-        {
-            Color,
-            Depth,
-
-            None,
-        };
-    };
-
-    enum class ShaderStage
-    {
-        Vertex,
-        Fragment,
-    };
-
-    enum class RenderTextureType
-    {
-        Color,
-        Depth,
     };
 
     struct RenderTexture_Color
     {
         SDL_GPUTexture *texture = NULL;
-        SDL_GPUColorTargetInfo info = { };
         glm::vec2 size = glm::vec2(0.0f, 0.0f);
         glm::vec4 clearColor = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
     };
@@ -59,7 +30,6 @@ namespace render
     struct RenderTexture_Depth
     {
         SDL_GPUTexture *texture = NULL;
-        SDL_GPUDepthStencilTargetInfo info = { };
         glm::vec2 size = glm::vec2(0.0f, 0.0f);
         float clearDepth = 1.0f;
     };
@@ -67,7 +37,6 @@ namespace render
     struct RenderTexture_Shadow
     {
         SDL_GPUTexture *texture = NULL;
-        SDL_GPUDepthStencilTargetInfo info = { };
         float size = 0.0f;
     };
 
@@ -90,51 +59,30 @@ namespace render
     void Submit();
 
     // render texture
-    handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
-    handle CreateRenderTexture_Depth(const glm::vec2 &size);
-    handle CreateRenderTexture_Shadow(const float size);
+    core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
+    core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size);
+    core::Handle<core::RenderTexture_Shadow>  CreateRenderTexture_Shadow(const float size);
 
     // pipeline
-    handle CreatePipeline(const handle &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull);
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull);
 
     // shader
-    handle CreateShader(const std::string &source);
+    core::Handle<core::Shader> CreateShader(const std::string &source);
 
     // shader compile
-    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage);
+    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage);
 
     //VRAM upload
     void Upload(const std::vector<core::Mesh> &meshs);
 
-    // uniform buffer
-    void SetUniformBuffer(const handle &model,const core::UniformBuffer &buffer);
-
-    class CommandBuffer
+    class Scene
     {
     public:
-        CommandBuffer();
 
-    };
-
-    class RenderScene
-    {
-    public:
-        RenderScene() = default;
-
-        virtual void Add(core::RenderData &data) = 0;
-
-        void setRenderTexture(const handle &renderColor,const handle &renderDepth,const handle &pipeline);
-
-        void Clear();
+        void Clear(const core::Handle<core::RenderTexture_Color> *renderColor,const core::Handle<core::RenderTexture_Depth> *renderDepth,const core::Handle<core::Pipeline> &pipeline);
         void Submit();
-    protected:
-        RenderTexture_Color color;
-        RenderTexture_Depth depth;
-        Pipeline pipeline;
-        SDL_GPURenderPass *renderPass = NULL;
-
-        std::vector<core::RenderData> renderDatas;
     };
+
 }
 
 #endif

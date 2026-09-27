@@ -1,24 +1,26 @@
 #include "2_render/render.hpp"
+#include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
 // #include "0_core/core.hpp"
 
 
 namespace render
 {
-
-    static std::vector<RenderTexture_Color> renderTextureColor;
-    static std::vector<RenderTexture_Depth> renderTextureDepth;
-    static std::vector<RenderTexture_Shadow> renderTextureShadow;
+    // data
+    static std::vector<RenderTexture_Color> renderTextureColors;
+    static std::vector<RenderTexture_Depth> renderTextureDepths;
+    static std::vector<RenderTexture_Shadow> renderTextureShadows;
 
     static std::vector<Shader> shaders;
     static std::vector<Pipeline> pipelines;
-
-    static std::vector<MeshBuffer> meshBuffers;
-    static std::vector<SDL_GPUSampler*> samplers;
+    static std::vector<Mesh> meshBuffers;
 
     static SDL_GPUDevice* device = NULL;
+    static SDL_GPUCommandBuffer* commandList = NULL;
+    static SDL_GPURenderPass* renderPass = NULL;
 
-    handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
+
+    core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
     {
         SDL_GPUTexture* texture = NULL;
         SDL_GPUTextureCreateInfo info = {};
@@ -46,12 +48,12 @@ namespace render
         colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // 開始時にクリア
         colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // 終了時に結果を保存
 
-        renderTextureColor.emplace_back(RenderTexture_Color{texture,colorTargetInfo,size,color});
-        return renderTextureColor.size() - 1;
+        renderTextureColors.emplace_back(RenderTexture_Color{texture,color});
+        return core::Handle<core::RenderTexture_Color>(renderTextureColors.size() - 1);
     }
 
 
-    handle CreateRenderTexture_Depth(const glm::vec2 &size)
+    core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size)
     {
 
         SDL_GPUTexture* texture = NULL;
@@ -81,11 +83,12 @@ namespace render
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-        renderTextureDepth.emplace_back(RenderTexture_Depth{texture,depthInfo,size,depthInfo.clear_depth});
-        return renderTextureDepth.size() - 1;
+        renderTextureDepths.emplace_back(RenderTexture_Depth{texture,size});
+
+        return core::Handle<core::RenderTexture_Depth>(renderTextureDepths.size() - 1);
     }
 
-    handle CreateRenderTexture_Shadow(const float size)
+    core::Handle<core::RenderTexture_Shadow> CreateRenderTexture_Shadow(const float size)
     {
         SDL_GPUTexture* texture = NULL;
         SDL_GPUTextureCreateInfo info = {};
@@ -113,13 +116,13 @@ namespace render
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-        renderTextureShadow.emplace_back(RenderTexture_Shadow{texture,depthInfo,size});
-        return renderTextureShadow.size() - 1;
+        renderTextureShadows.emplace_back(RenderTexture_Shadow{texture,size});
+        return core::Handle<core::RenderTexture_Shadow>(renderTextureShadows.size() - 1);
     }
 
 
 
-SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const ShaderStage stage)
+SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage)
 {
     SDL_GPUShader* program = NULL;
 
@@ -130,12 +133,12 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
     hlsl.source = source.c_str();
     hlsl.props = SDL_CreateProperties();
 
-    if(stage == ShaderStage::Vertex)
+    if(stage == core::ShaderStage::Vertex)
     {
         hlsl.entrypoint = "Vertex_Main";
         hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
     }
-    else if(stage == ShaderStage::Fragment)
+    else if(stage == core::ShaderStage::Fragment)
     {
         hlsl.entrypoint = "Fragment_Main";
         hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT;
@@ -168,12 +171,12 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
     shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
 
-    if(stage == ShaderStage::Vertex)
+    if(stage == core::ShaderStage::Vertex)
     {
         shaderInfo.entrypoint = "Vertex_Main";
         shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     }
-    else if(stage == ShaderStage::Fragment)
+    else if(stage == core::ShaderStage::Fragment)
     {
         shaderInfo.entrypoint = "Fragment_Main";
         shaderInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
@@ -202,22 +205,20 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
     return program;
 }
 
-    handle CreateShader(const std::string &source)
+    core::Handle<core::Shader> CreateShader(const std::string &source)
     {
         SDL_ShaderCross_GraphicsShaderMetadata vertexMetadata = { };
         SDL_ShaderCross_GraphicsShaderMetadata fragmentMetadata = { };
 
-        SDL_GPUShader *const vertexShader = CompileShader(&vertexMetadata,source,render::ShaderStage::Vertex);
-        SDL_GPUShader *const fragmentShader = CompileShader(&fragmentMetadata,source,render::ShaderStage::Fragment);
+        SDL_GPUShader *const vertexShader = CompileShader(&vertexMetadata,source,core::ShaderStage::Vertex);
+        SDL_GPUShader *const fragmentShader = CompileShader(&fragmentMetadata,source,core::ShaderStage::Fragment);
 
         render::shaders.emplace_back(render::Shader{vertexShader,fragmentShader});
-
-        return render::shaders.size() - 1;
+        return core::Handle<core::Shader>(render::shaders.size() - 1);
     }
 
-    handle CreatePipeline(const handle &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull)
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull)
     {
-
         SDL_GPUVertexAttribute attribute[3];
         SDL_GPUVertexBufferDescription description;
 
@@ -268,8 +269,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         SDL_zero(pipelineInfo);
 
         // Shader program set
-        pipelineInfo.vertex_shader = (SDL_GPUShader*)shaders.at(shader).vertex;
-        pipelineInfo.fragment_shader = (SDL_GPUShader*)shaders.at(shader).fragment;
+        pipelineInfo.vertex_shader = (SDL_GPUShader*)shaders.at(shader.getId()).vertex;
+        pipelineInfo.fragment_shader = (SDL_GPUShader*)shaders.at(shader.getId()).fragment;
 
         pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
         pipelineInfo.vertex_input_state = input;
@@ -342,7 +343,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         //for(const core::Mesh &mesh : meshs)
         core::Mesh mesh = meshs.at(0);
         {
-            MeshBuffer buffer;
+            Mesh buffer;
 
             {
                 // Index buffer
@@ -523,20 +524,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
     }
 
-
-    static SDL_GPUCommandBuffer* commandList = NULL;
-    static SDL_GPURenderPass* renderPass = NULL;
-
-    void RenderScene::setRenderTexture(const handle &renderColor,const handle &renderDepth,const handle &pipeline)
+    void Scene::Clear(const core::Handle<core::RenderTexture_Color> *renderColor,const core::Handle<core::RenderTexture_Depth> *renderDepth,const core::Handle<core::Pipeline> &pipeline)
     {
-        this->pipeline = pipelines.at(pipeline);
-        color = renderTextureColor.at(renderColor);
-        depth = renderTextureDepth.at(renderDepth);
-    }
-
-    void RenderScene::Clear()
-    {
-
         commandList = SDL_AcquireGPUCommandBuffer(device);
 
         if(commandList == NULL)
@@ -545,23 +534,40 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
             SDL_Quit();
         }
 
-        if(color.texture == NULL)
-        {
-            SDL_Log("Clear(): RenderTexture_Color texture is NULL");
-            SDL_Quit();
-            return;
-        }
+        Uint32 w = renderTextureColors.at(renderColor->getId()).size.x;
+        Uint32 h = renderTextureColors.at(renderColor->getId()).size.y;
 
-        if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,platform::GetWindow(),&color.texture,NULL,NULL) == false)
+        if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,platform::GetWindow(),&renderTextureColors.at(renderColor->getId()).texture,&w,&h) == false)
         {
             SDL_SubmitGPUCommandBuffer(commandList);
             return;
         }
 
+        ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList); // ImGui
+        SDL_GPUColorTargetInfo colorInfo = {};
+        SDL_zero(colorInfo);
 
-        // ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList); // ImGui
+        colorInfo.texture = renderTextureColors.at(renderColor->getId()).texture;    // カラーターゲットテクスチャを指定
+        colorInfo.clear_color = (SDL_FColor){ 0,0,0,1.0f };                         // 黒背景
+        colorInfo.load_op = SDL_GPU_LOADOP_CLEAR;                                   // 開始時にクリア
+        colorInfo.store_op = SDL_GPU_STOREOP_STORE;                                 // 終了時に結果を保存
 
-        renderPass = SDL_BeginGPURenderPass(commandList,&color.info,1,NULL);
+        SDL_GPUDepthStencilTargetInfo depthInfo = {};
+        SDL_zero(depthInfo);
+        if( renderDepth != NULL)
+        {
+            depthInfo.texture = renderTextureDepths.at(renderDepth->getId()).texture;    // depth texture
+            depthInfo.clear_depth = 1.0f;
+            depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+            depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
+
+            renderPass = SDL_BeginGPURenderPass(commandList,&colorInfo,1,&depthInfo);
+        }
+        else
+        {
+            renderPass = SDL_BeginGPURenderPass(commandList,&colorInfo,1,NULL);
+        }
+
 
         if(renderPass == NULL)
         {
@@ -569,13 +575,13 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
             return;
         }
 
-        SDL_BindGPUGraphicsPipeline(renderPass,pipeline.program); // bind pipeline
+        SDL_BindGPUGraphicsPipeline(renderPass,pipelines.at(pipeline.getId()).program); // bind pipeline
     }
 
-
-    void RenderScene::Submit()
+    void Scene::Submit()
     {
-        // ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),commandList,renderPass);
+        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),commandList,renderPass);
+
         SDL_EndGPURenderPass(renderPass);
         if(SDL_SubmitGPUCommandBuffer(commandList) == false)
         {

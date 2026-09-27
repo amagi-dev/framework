@@ -11,8 +11,6 @@ namespace resource
         bool isUploadGPU = false;
     };
 
-
-
     std::vector<Model> models = { };
 
     void LoadMeshFromNode_Recursive(std::vector<core::Mesh> *const mesh_out,const aiScene &scene,const aiNode &node);
