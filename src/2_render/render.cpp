@@ -217,7 +217,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         return core::Handle<core::Shader>(render::shaders.size() - 1);
     }
 
-    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull)
+
+    core::Handle<core::Pipeline> CreatePipelineState(const core::Handle<core::Shader> &shader,const bool isWriteColor,const bool isWriteDepth,const core::Culling cull)
     {
         SDL_GPUVertexAttribute attribute[3];
         SDL_GPUVertexBufferDescription description;
@@ -262,7 +263,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         // Color target description
         SDL_GPUColorTargetDescription colorDescription;
         SDL_zero(colorDescription);
-        colorDescription.blend_state.enable_blend = false; // Alpha blend
+        colorDescription.blend_state.enable_blend = true; // Alpha blend
         colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::GetWindow());
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo;
@@ -276,8 +277,12 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         pipelineInfo.vertex_input_state = input;
         pipelineInfo.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
 
+
+        // This function:
+        // core::Handle<core::Pipeline> CreatePipelineState(const core::Handle<core::Shader> &shader,const bool isWriteColor,const bool isWriteDepth,const core::Culling cull)
+
         // Write color target
-        if(canWriteColor == true)
+        if(isWriteColor == true)
         {
             pipelineInfo.target_info.color_target_descriptions = &colorDescription; // Color target description
             pipelineInfo.target_info.num_color_targets = 1;
@@ -289,7 +294,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         }
 
         // Write depth target
-        if(canWriteDepth == true)
+        if(isWriteDepth == true)
         {
             pipelineInfo.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;    // Depth format
 
@@ -335,6 +340,13 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         pipelines.emplace_back(Pipeline{pipeline});
 
         return pipelines.size() - 1;
+    }
+
+
+
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader)
+    {
+
     }
 
 

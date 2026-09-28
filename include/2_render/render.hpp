@@ -2,6 +2,7 @@
 #define ___RENDER_HPP___
 
 #include "1_platform/platform.hpp"
+#include "imgui_internal.h"
 
 #include <SDL3/SDL_gpu.h>
 #include <vector>
@@ -52,6 +53,11 @@ namespace render
     };
 
 
+    struct Data
+    {
+
+    };
+
     void Initialize();   // initialize SDL3 GPU device
 
     // clear render texture
@@ -64,7 +70,7 @@ namespace render
     core::Handle<core::RenderTexture_Shadow>  CreateRenderTexture_Shadow(const float size);
 
     // pipeline
-    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader,const bool canWriteColor,const bool canWriteDepth,const core::Culling cull);
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader);
 
     // shader
     core::Handle<core::Shader> CreateShader(const std::string &source);

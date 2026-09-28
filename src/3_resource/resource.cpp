@@ -17,15 +17,16 @@ namespace resource
     void BuldMesh(core::Mesh *const mesh_out,const aiMesh& mesh);
     void LoadFile(std::string *source_out,const char* path);
 
-    Model_Handle LoadModel(const char* path);
-    Shader_Handle LoadShader(const char* path);
+    core::Handle<core::Model> LoadModel(const char* path);
+    core::Handle<core::Shader> LoadShader(const char* path);
 
 
-    Shader_Handle LoadShader(const char* path)
+    core::Handle<core::Shader> LoadShader(const char* path)
     {
         std::string source;
         LoadFile(&source,path);
-        return Shader_Handle{path,render::CreateShader(source)};
+
+        return render::CreateShader(source);
     }
 
     void LoadFile(std::string *source_out,const char* path)
@@ -42,7 +43,7 @@ namespace resource
 
 
 
-    Model_Handle LoadModel(const char* path)
+    core::Handle<core::Model> LoadModel(const char* path)
     {
         Assimp::Importer importer;
 
@@ -72,26 +73,27 @@ namespace resource
 
         LoadMeshFromNode_Recursive(&models.back().mesh,*scene,*scene->mRootNode);
 
-        return Model_Handle{path,(models.size() - 1)};
+        return core::Handle<core::Model>{models.size() - 1};
+
     }
 
 
-    void Upload_VRAM(const Model_Handle &handle)
+    void Upload_VRAM(const core::Handle<core::Model> &handle)
     {
-        if(handle.id >= models.size())
+        if(handle.getId() >= models.size())
         {
-            SDL_LogDebug(SDL_LOG_CATEGORY_INPUT,"Invalid model handle: %s",handle.path.c_str());
+            SDL_LogDebug(SDL_LOG_CATEGORY_INPUT,"Invalid model handle: ");
             return;
         }
 
-        if(models.at(handle.id).isUploadGPU == true)
+        if(models.at(handle.getId()).isUploadGPU == true)
         {
-            SDL_LogDebug(SDL_LOG_CATEGORY_GPU,"This model is already uploaded to GPU: %s",models.at(handle.id).path.c_str());
+            SDL_LogDebug(SDL_LOG_CATEGORY_GPU,"This model is already uploaded to GPU: ");
             return;
         }
 
-        render::Upload(models.at(handle.id).mesh);
-        models.at(handle.id).isUploadGPU = true;
+        render::Upload(models.at(handle.getId()).mesh);
+        models.at(handle.getId()).isUploadGPU = true;
     }
 
 
@@ -166,7 +168,7 @@ namespace resource
     }
 
 
-    Pipeline_Handle CreatePipeline(const Shader_Handle &shader,const PipelineInfo &info)
+    Pipeline_Handle CreatePipeline(const core::Handle<core::Shader> &shader,const bool )
     {
         return Pipeline_Handle{render::CreatePipeline(shader.id,info.canWriteColor,info.canWriteDepth,info.cull)};
     }

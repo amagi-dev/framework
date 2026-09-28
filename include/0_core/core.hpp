@@ -52,6 +52,7 @@ namespace core
 {
 
     struct Pipeline{};
+    struct Model{};
     struct Shader{};
     struct RenderTexture_Color{};
     struct RenderTexture_Depth{};
@@ -120,6 +121,7 @@ namespace core
 
         void* vertexUniformData = NULL;
         void* fragmentUniformData = NULL;
+
         size_t vertexUniformSize = 0;
         size_t fragmentUniformSize = 0;
     };

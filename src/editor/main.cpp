@@ -1,6 +1,3 @@
-#include "0_core/core.hpp"
-#include "2_render/render.hpp"
-#include "3_resource/resource.hpp"
 #include "4_scene/scene.hpp"
 
 struct RenderBuffer
@@ -17,6 +14,7 @@ struct ColorBuffer
 
 int main()
 {
+    /*
     platform::Initialize(glm::ivec2(2560,1440),"SDL3 GPU Test");
     render::Initialize();
 
@@ -70,6 +68,6 @@ int main()
 
     // std::cout<<"Hello World!"<<std::endl;
 
-
+*/
     return 0;
 }

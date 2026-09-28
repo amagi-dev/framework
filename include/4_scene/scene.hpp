@@ -34,8 +34,7 @@ namespace scene
     public:
         Render()
         {
-            objects.push_back(Object{});
-            objects.end().shader = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
+            = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
 
 
 
