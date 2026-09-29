@@ -1,6 +1,7 @@
 #ifndef ___RENDER_HPP___
 #define ___RENDER_HPP___
 
+#include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
 #include "imgui_internal.h"
 
@@ -19,7 +20,9 @@ namespace render
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
+        unsigned int indexCount = 0;
     };
+
 
     struct RenderTexture_Color
     {
@@ -58,16 +61,17 @@ namespace render
 
     };
 
-    void Initialize();   // initialize SDL3 GPU device
+    SDL_GPUDevice* GetDevice();
 
-    // clear render texture
-    void Clear(const handle &renderTexture,const handle &pipeline);
-    void Submit();
+    void Initialize();   // initialize SDL3 GPU device
 
     // render texture
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size);
     core::Handle<core::RenderTexture_Shadow>  CreateRenderTexture_Shadow(const float size);
+
+    SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle);
+
 
     // pipeline
     core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader);
@@ -75,19 +79,32 @@ namespace render
     // shader
     core::Handle<core::Shader> CreateShader(const std::string &source);
 
-    // shader compile
-    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage);
-
     //VRAM upload
     void Upload(const std::vector<core::Mesh> &meshs);
 
-    class Scene
+    class CommandBuffer
     {
     public:
+        CommandBuffer(const bool isImGui = false) : isImGui(isImGui)
+        {
 
-        void Clear(const core::Handle<core::RenderTexture_Color> *renderColor,const core::Handle<core::RenderTexture_Depth> *renderDepth,const core::Handle<core::Pipeline> &pipeline);
+
+        }
+
+        void Clear(const core::Handle<core::RenderTexture_Color> &renderColor,const core::Handle<core::RenderTexture_Depth> &renderDepth,const core::Handle<core::Pipeline> &pipeline);
+        void Record(const core::Handle<core::Model> &model,const core::UniformBuffer &uniform);
         void Submit();
+
+        SDL_GPUCommandBuffer const* GetBuffer() const
+        {
+            return buffer;
+        }
+    private:
+        const bool isImGui = false;
+        SDL_GPURenderPass* renderPass = NULL;
+        SDL_GPUCommandBuffer *buffer = NULL;
     };
+
 
 }
 

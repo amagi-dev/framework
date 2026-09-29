@@ -29,6 +29,23 @@ namespace resource
         return render::CreateShader(source);
     }
 
+
+
+
+    core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::ivec2 size,const glm::vec3 color,const float alpha)
+    {
+        return render::CreateRenderTexture_Color(glm::vec2(size.x,size.y),glm::vec4(color.x,color.y,color.z,alpha));
+    }
+
+
+    core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::ivec2 size)
+    {
+        return render::CreateRenderTexture_Depth(glm::vec2(size.x,size.y));
+    }
+
+
+
+
     void LoadFile(std::string *source_out,const char* path)
     {
         size_t size = 0;
@@ -151,6 +168,8 @@ namespace resource
 
             mesh_out->vertices.emplace_back(vertex);
         }
+
+
     }
 
     void LoadMeshFromNode_Recursive(std::vector<core::Mesh> *const mesh_out,const aiScene &scene,const aiNode &node)
@@ -167,40 +186,9 @@ namespace resource
         }
     }
 
-
-    Pipeline_Handle CreatePipeline(const core::Handle<core::Shader> &shader,const bool )
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader)
     {
-        return Pipeline_Handle{render::CreatePipeline(shader.id,info.canWriteColor,info.canWriteDepth,info.cull)};
+        return core::Handle<core::Pipeline>{render::CreatePipeline(shader)};
     }
-
-    RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type)
-    {
-        if(type == RenderTextureType::Color)
-        {
-            return RenderTexture_Handle{render::CreateRenderTexture_Color(size)};
-        }
-        else if(type == RenderTextureType::Depth)
-        {
-            return RenderTexture_Handle{render::CreateRenderTexture_Depth(size)};
-        }
-        else if(type == RenderTextureType::Shadow)
-        {
-            if(size.x != size.y)
-            {
-                SDL_Log("CreateRenderTexture(): Shadow map must be square");
-                SDL_Quit();
-            }
-
-            return RenderTexture_Handle{render::CreateRenderTexture_Shadow(size.x)};
-        }
-
-
-
-        SDL_Log("CreateRenderTexture(): Invalid type or size");
-        SDL_Quit();
-        return RenderTexture_Handle{0};
-
-    }
-
 
 }

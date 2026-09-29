@@ -1,0 +1,47 @@
+#include "editor/ui.hpp"
+
+namespace ui
+{
+    void Initialize()
+    {
+
+        IMGUI_CHECKVERSION();
+        ImGuiContext *context = ImGui::CreateContext();
+        ImGui::SetCurrentContext(context);
+
+        ImGuiIO& io = ImGui::GetIO();
+        ImGui_ImplSDL3_InitForSDLGPU(platform::GetWindow());
+
+
+        io.FontGlobalScale = 2.0f;
+        const float fontSize = 16.0f;
+        // io.Fonts->AddFontDefault();
+        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+        // io.ConfigDockingWithShift = false;
+
+        io.Fonts->AddFontFromFileTTF("assets/fonts/nerdfont.ttf",fontSize);
+
+        ImGui_ImplSDLGPU3_InitInfo info = { 0 };
+        info.Device = render::GetDevice();
+        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(render::GetDevice(),platform::GetWindow());
+
+        ImGui_ImplSDLGPU3_Init(&info);
+    }
+
+    void Clear()
+    {
+
+        ImGui_ImplSDLGPU3_NewFrame();
+        ImGui_ImplSDL3_NewFrame();
+        ImGui::NewFrame();
+        ImGui::DockSpaceOverViewport(0,ImGui::GetMainViewport());
+    }
+
+    void Submit()
+    {
+
+        ImGui::EndFrame();
+        ImGui::Render();
+    }
+
+}

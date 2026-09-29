@@ -1,73 +1,88 @@
-#include "4_scene/scene.hpp"
-
-struct RenderBuffer
-{
-    glm::mat4 model;
-    glm::mat4 viewProjection;
-};
-
-struct ColorBuffer
-{
-    glm::vec4 color;
-    float padding;
-};
+#include "0_core/core.hpp"
+#include "editor/ui.hpp"
 
 int main()
 {
-    /*
+
     platform::Initialize(glm::ivec2(2560,1440),"SDL3 GPU Test");
     render::Initialize();
+    ui::Initialize();
 
-    resource::Shader_Handle shader = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
-    resource::Model_Handle model = resource::LoadModel("assets/models/cube.gltf");
+
+    core::Handle<core::RenderTexture_Color> offRenderColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(0.0f,1.0f,0.0f,1.0f));
+    core::Handle<core::RenderTexture_Depth> offRenderDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
+
+    core::Handle<core::RenderTexture_Color> renderColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(1.0f,0.0f,0.0f,1.0f));
+    core::Handle<core::RenderTexture_Depth> renderDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
+
+    core::Handle<core::Shader> shader = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
+    core::Handle<core::Pipeline> pipeline = resource::CreatePipeline(shader);
+
+    core::Handle<core::Model> model = resource::LoadModel("assets/models/cube.gltf");
     resource::Upload_VRAM(model);
+    render::CommandBuffer offCommand;
+    render::CommandBuffer renderCommand;
 
-    glm::mat4 cubeModelMatrix = core::GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
+    struct Matrix
+    {
+        glm::mat4 model;
+        glm::mat4 viewProjection;
 
-    glm::mat4 view = core::GetViewMatrix(glm::vec3(0,0,-5),glm::vec3(0,0,0));
+    };
+    Matrix matrix;
+
+
+    glm::mat4 view = core::GetViewMatrix(glm::vec3(0.0f, 0.0f, 5.0f),glm::vec3(0.0f, 0.0f, 0.0f));
     glm::mat4 projection = core::GetProjectionMatrix(90.0f,16.0f / 9.0f);
+    glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f, 0.0f, 0.0f),glm::vec3(0.0f, 0.0f, 0.0f),glm::vec3(1.0f, 1.0f, 1.0f));
 
-    // pipeline
-    resource::PipelineInfo pipelineInfo;
-    pipelineInfo.canWriteColor = true;
-    pipelineInfo.canWriteDepth = false;
-    pipelineInfo.cull = core::Culling::Back;
-
-    resource::Pipeline_Handle pipeline = resource::CreatePipeline(shader,pipelineInfo);
-    resource::RenderTexture_Handle renderTexture = resource::CreateRenderTexture(glm::ivec2(2560,1440),resource::RenderTextureType::Color);
-
-    RenderBuffer cubeBuffer;
-    cubeBuffer.model = core::GetModelMatrix(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1));
-    cubeBuffer.viewProjection = projection * view;
-
-    ColorBuffer colorBuffer;
-    colorBuffer.color = glm::vec4(1.0f,0.0f,0.0f,1.0f);
-    colorBuffer.padding = 0.0f; //padding
-
-    core::UniformBuffer cubeUniform;
-
-    cubeUniform.vertexData = &cubeBuffer;
-    cubeUniform.vertexSize = sizeof(cubeBuffer);
-
-    cubeUniform.fragmentData = &colorBuffer;
-    cubeUniform.fragmentSize = sizeof(colorBuffer);
+    matrix.model = modelMatrix;
+    matrix.viewProjection = projection * view;
 
 
 
+    glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
 
 
+    core::UniformBuffer uniform;
+    uniform.vertexData = &matrix;
+    uniform.vertexSize = sizeof(Matrix);
 
-
+    uniform.fragmentData = &color;
+    uniform.fragmentSize = sizeof(glm::vec4);
 
     while(platform::ShouldClose() == false)
     {
-        render::Clear(renderTexture.id,pipeline.id);
 
-        render::Submit();
+        renderCommand.Clear(renderColor,renderDepth,pipeline);
+
+            renderCommand.Record(model,uniform);
+
+        renderCommand.Submit();
+
+/*
+        ui::Clear();
+
+            if(ImGui::Begin("Hello, world!") == true)
+            {
+                ImVec2 availSize = ImGui::GetContentRegionAvail();
+
+//                ImTextureID textureID = (ImTextureID)resource::GetRenderTexture_Color(offRenderColor);
+
+                ImGui::Text("This is some useful text.");
+
+ //               ImGui::Image(textureID, availSize);
+            }
+            ImGui::End();
+
+        ui::Submit();
+*/
+
+
+
     }
 
-    // std::cout<<"Hello World!"<<std::endl;
+    std::cout<<"Hello World!"<<std::endl;
 
-*/
     return 0;
 }

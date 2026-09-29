@@ -14,11 +14,14 @@ namespace render
     static std::vector<Shader> shaders;
     static std::vector<Pipeline> pipelines;
     static std::vector<Mesh> meshBuffers;
+    static std::vector<CommandBuffer> commandBuffers;
 
     static SDL_GPUDevice* device = NULL;
-    static SDL_GPUCommandBuffer* commandList = NULL;
-    static SDL_GPURenderPass* renderPass = NULL;
 
+    SDL_GPUDevice* GetDevice()
+    {
+        return device;
+    }
 
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
     {
@@ -65,8 +68,8 @@ namespace render
 
         info.type = SDL_GPU_TEXTURETYPE_2D;
         info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
-        info.width = size.x;                              // size width
-        info.height = size.y;                             // size height
+        info.width = size.x;                            // size width
+        info.height = size.y;                           // size height
         info.layer_count_or_depth = 1;
         info.num_levels = 1;
         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
@@ -84,7 +87,6 @@ namespace render
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
         renderTextureDepths.emplace_back(RenderTexture_Depth{texture,size});
-
         return core::Handle<core::RenderTexture_Depth>(renderTextureDepths.size() - 1);
     }
 
@@ -263,7 +265,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         // Color target description
         SDL_GPUColorTargetDescription colorDescription;
         SDL_zero(colorDescription);
-        colorDescription.blend_state.enable_blend = true; // Alpha blend
+        colorDescription.blend_state.enable_blend = false; // Alpha blend
         colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::GetWindow());
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo;
@@ -342,20 +344,19 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         return pipelines.size() - 1;
     }
 
-
-
     core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader)
     {
-
+        return CreatePipelineState(shader,true,true,core::Culling::Back);
     }
-
 
     void Upload(const std::vector<core::Mesh> &meshs)
     {
         //for(const core::Mesh &mesh : meshs)
         core::Mesh mesh = meshs.at(0);
         {
+
             Mesh buffer;
+            buffer.indexCount = mesh.indices.size();    // Store index count for rendering
 
             {
                 // Index buffer
@@ -536,68 +537,85 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
     }
 
-    void Scene::Clear(const core::Handle<core::RenderTexture_Color> *renderColor,const core::Handle<core::RenderTexture_Depth> *renderDepth,const core::Handle<core::Pipeline> &pipeline)
-    {
-        commandList = SDL_AcquireGPUCommandBuffer(device);
 
-        if(commandList == NULL)
+    SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle)
+    {
+        return renderTextureColors.at(handle.getId()).texture;
+    }
+
+    void CommandBuffer::Clear(const core::Handle<core::RenderTexture_Color> &renderColor,const core::Handle<core::RenderTexture_Depth> &renderDepth,const core::Handle<core::Pipeline> &pipeline)
+    {
+        buffer = SDL_AcquireGPUCommandBuffer(device);
+
+        if(buffer == NULL)
         {
             SDL_Log("SDL_AcquireGPUCommandBuffer(): %s",SDL_GetError());
+
+
             SDL_Quit();
         }
 
-        Uint32 w = renderTextureColors.at(renderColor->getId()).size.x;
-        Uint32 h = renderTextureColors.at(renderColor->getId()).size.y;
+    /*
+        Uint32 w = renderTextureColors.at(renderColor.getId()).size.x;
+        Uint32 h = renderTextureColors.at(renderColor.getId()).size.y;
 
-        if(SDL_WaitAndAcquireGPUSwapchainTexture(commandList,platform::GetWindow(),&renderTextureColors.at(renderColor->getId()).texture,&w,&h) == false)
+        if(SDL_WaitAndAcquireGPUSwapchainTexture(buffer,platform::GetWindow(),&renderTextureColors.at(renderColor.getId()).texture,&w,&h) == false)
         {
-            SDL_SubmitGPUCommandBuffer(commandList);
+            SDL_SubmitGPUCommandBuffer(buffer);
             return;
         }
+    */
 
-        ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),commandList); // ImGui
+        if(isImGui == true)
+        {
+            ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer); // ImGui
+        }
+
         SDL_GPUColorTargetInfo colorInfo = {};
         SDL_zero(colorInfo);
 
-        colorInfo.texture = renderTextureColors.at(renderColor->getId()).texture;    // カラーターゲットテクスチャを指定
-        colorInfo.clear_color = (SDL_FColor){ 0,0,0,1.0f };                         // 黒背景
+        glm::vec4 clearColor = renderTextureColors.at(renderColor.getId()).clearColor;
+        colorInfo.texture = renderTextureColors.at(renderColor.getId()).texture;        // カラーターゲットテクスチャを指定
+        colorInfo.clear_color.r = clearColor.r;
+        colorInfo.clear_color.g = clearColor.g;
+        colorInfo.clear_color.b = clearColor.b;
+        colorInfo.clear_color.a = clearColor.a;
+
         colorInfo.load_op = SDL_GPU_LOADOP_CLEAR;                                   // 開始時にクリア
         colorInfo.store_op = SDL_GPU_STOREOP_STORE;                                 // 終了時に結果を保存
 
         SDL_GPUDepthStencilTargetInfo depthInfo = {};
         SDL_zero(depthInfo);
-        if( renderDepth != NULL)
-        {
-            depthInfo.texture = renderTextureDepths.at(renderDepth->getId()).texture;    // depth texture
-            depthInfo.clear_depth = 1.0f;
-            depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-            depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-            renderPass = SDL_BeginGPURenderPass(commandList,&colorInfo,1,&depthInfo);
-        }
-        else
-        {
-            renderPass = SDL_BeginGPURenderPass(commandList,&colorInfo,1,NULL);
-        }
+        depthInfo.texture = renderTextureDepths.at(renderDepth.getId()).texture;    // depth texture
+        depthInfo.clear_depth = 1.0f;
+        depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+        depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
+        renderPass = SDL_BeginGPURenderPass(buffer,&colorInfo,1,&depthInfo);
+        //renderPass = SDL_BeginGPURenderPass(commandList,&colorInfo,1,NULL); // No depth target case
 
         if(renderPass == NULL)
         {
-            SDL_Log("Failed to begin render pass: %s", SDL_GetError());
+            SDL_Log("Failed to begin render pass: %s",SDL_GetError());
             return;
         }
 
         SDL_BindGPUGraphicsPipeline(renderPass,pipelines.at(pipeline.getId()).program); // bind pipeline
     }
 
-    void Scene::Submit()
+    void CommandBuffer::Submit()
     {
-        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),commandList,renderPass);
 
         SDL_EndGPURenderPass(renderPass);
-        if(SDL_SubmitGPUCommandBuffer(commandList) == false)
+        if(isImGui == true)
         {
-            SDL_Log("Failed to submit command buffer: %s", SDL_GetError());
+            ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
+        }
+
+        if(SDL_SubmitGPUCommandBuffer(buffer) == false)
+        {
+            SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
             SDL_Quit();
         }
     }
@@ -609,14 +627,14 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
         if (device == NULL)
         {
-            SDL_Log("GPU Device creation failed: %s", SDL_GetError());
+            SDL_Log("GPU Device creation failed: %s",SDL_GetError());
             SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
         }
 
         if(SDL_ClaimWindowForGPUDevice(device,platform::GetWindow()) == false)
         {
-            SDL_Log("Claim window failed: %s", SDL_GetError());
+            SDL_Log("Claim window failed: %s",SDL_GetError());
 
             SDL_DestroyGPUDevice(device);
             SDL_DestroyWindow(platform::GetWindow());
@@ -633,7 +651,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         }
         else
         {
-            SDL_Log("Swapchain composition not supported: %s", SDL_GetError());
+            SDL_Log("Swapchain composition not supported: %s",SDL_GetError());
             SDL_DestroyGPUDevice(device);
             SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
@@ -641,5 +659,29 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
     }
 
+
+    void CommandBuffer::Record(const core::Handle<core::Model> &model,const core::UniformBuffer &uniform)
+    {
+        Mesh &mesh = meshBuffers.at(model.getId());
+
+        SDL_GPUBufferBinding indexBinding = {};
+        SDL_zero(indexBinding);
+        indexBinding.buffer = mesh.index;
+        indexBinding.offset = 0;
+        SDL_BindGPUIndexBuffer(renderPass,&indexBinding,SDL_GPU_INDEXELEMENTSIZE_32BIT);
+
+        // Vertex
+        SDL_GPUBufferBinding vertexBinding = {};
+        SDL_zero(vertexBinding);
+        vertexBinding.buffer = mesh.vertex;
+        vertexBinding.offset = 0;
+        SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
+
+        // Uniform
+        SDL_PushGPUVertexUniformData(buffer,0,uniform.vertexData,uniform.vertexSize);       //worldviewprojection matrix
+        SDL_PushGPUFragmentUniformData(buffer,0,uniform.fragmentData,uniform.fragmentSize); //color
+
+        SDL_DrawGPUIndexedPrimitives(renderPass,mesh.indexCount,1,0,0,0);
+    }
 
 }

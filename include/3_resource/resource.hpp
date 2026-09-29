@@ -5,6 +5,7 @@
 #include "2_render/render.hpp"
 #include "imgui.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <vector>
 #include <string>
 
@@ -20,14 +21,22 @@ namespace resource
         Shadow,
     };
 
-    RenderTexture_Handle CreateRenderTexture(const glm::ivec2 &size,const RenderTextureType type);
+    core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::ivec2 size,const glm::vec3 color,const float alpha = 1.0f);
+    core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::ivec2 size);
 
-    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader,const core::PipelineInfo &info);
+    core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader);
 
     core::Handle<core::Model> LoadModel(const char* path);
     core::Handle<core::Shader> LoadShader(const char* path);
 
     void Upload_VRAM(const core::Handle<core::Model> &handle);
+
+
+
+    inline SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle)
+    {
+        return render::GetRenderTexture_Color(handle);
+    }
 }
 
 #endif

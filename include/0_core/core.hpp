@@ -10,12 +10,13 @@
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_timer.h>
-#include <SDL3_image/SDL_image.h>
-
+// #include <SDL3_image/SDL_image.h>
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 
-#include <imgui.h>
+#include "imgui.h"
+#include "ImGuizmo.h"
+#include "imconfig.h"
 #include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_sdlgpu3.h>
 
@@ -36,6 +37,7 @@
 #include <stdio.h>
 #include <assert.h>
 #include <strings.h>
+
 #include <iostream>
 #include <filesystem>
 #include <vector>
@@ -51,6 +53,7 @@ using handle = unsigned long;
 namespace core
 {
 
+    struct Command;
     struct Pipeline{};
     struct Model{};
     struct Shader{};
@@ -161,7 +164,6 @@ namespace core
 
         glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
 
-        // glmのクォータニオンは左手系で、回転の順序はZ->Y->Xです。UnityのようにY->X->Zの順序で回転させたい場合は、以下のように掛け合わせます。
         rotation = qY * qX * qZ;    // Unity style
 
         glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);

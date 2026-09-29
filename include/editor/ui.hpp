@@ -7,8 +7,12 @@
 #include <vector>
 #include <string>
 
-namespace shell
+namespace ui
 {
+
+    void Initialize();
+    void Clear();
+    void Submit();
 
 }
 

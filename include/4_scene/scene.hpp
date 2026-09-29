@@ -1,6 +1,7 @@
 #ifndef ___SCENE_HPP___
 #define ___SCENE_HPP___
 
+#include "0_core/core.hpp"
 #include "2_render/render.hpp"
 #include "3_resource/resource.hpp"
 #include "ImVectorEditor.h"
@@ -20,8 +21,8 @@ namespace scene
 
     struct Object
     {
-        resource::Shader_Handle shader;
-        resource::Model_Handle model;
+        core::Handle<core::Shader> shader;
+        core::Handle<core::Model> model;
 
         core::RenderData  renderData;
         core::Material material;
@@ -29,23 +30,23 @@ namespace scene
     };
 
 
-    class Render : public render::Scene
+    class Scene
     {
     public:
-        Render()
+
+        // Editor resrouces
+        Scene()
         {
-            = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
-
-
 
         };
 
-        virtual void Add(core::RenderData &data) override
-        {
-            renderDatas.push_back(data);
 
+        void AddCube(glm::vec3 position)
+        {
 
         }
+
+
     private:
         std::vector<Object> objects;
     };
