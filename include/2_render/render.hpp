@@ -3,6 +3,7 @@
 
 #include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
+#include "2_render/ui.hpp"
 #include "imgui_internal.h"
 
 #include <SDL3/SDL_gpu.h>
@@ -72,7 +73,6 @@ namespace render
 
     SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle);
 
-
     // pipeline
     core::Handle<core::Pipeline> CreatePipeline(const core::Handle<core::Shader> &shader);
 
@@ -82,17 +82,22 @@ namespace render
     //VRAM upload
     void Upload(const std::vector<core::Mesh> &meshs);
 
+
+    SDL_GPUGraphicsPipeline const* GetPipeline(const core::Handle<core::Pipeline> &handle);
+
     class CommandBuffer
     {
     public:
-        CommandBuffer(const bool isImGui = false) : isImGui(isImGui)
-        {
+        CommandBuffer() = default;
 
 
-        }
+        static void RenderWindow(const core::Handle<core::RenderTexture_Color> &renderColor);
 
+        void Begin_UI();
+        void Begin();
         void Clear(const core::Handle<core::RenderTexture_Color> &renderColor,const core::Handle<core::RenderTexture_Depth> &renderDepth,const core::Handle<core::Pipeline> &pipeline);
         void Record(const core::Handle<core::Model> &model,const core::UniformBuffer &uniform);
+        void Record_UI();
         void Submit();
 
         SDL_GPUCommandBuffer const* GetBuffer() const
@@ -100,11 +105,13 @@ namespace render
             return buffer;
         }
     private:
-        const bool isImGui = false;
         SDL_GPURenderPass* renderPass = NULL;
         SDL_GPUCommandBuffer *buffer = NULL;
     };
 
+
+
+    void Release();
 
 }
 

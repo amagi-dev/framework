@@ -1,5 +1,4 @@
-#include "0_core/core.hpp"
-#include "editor/ui.hpp"
+#include "4_scene/scene.hpp"
 
 int main()
 {
@@ -8,9 +7,8 @@ int main()
     render::Initialize();
     ui::Initialize();
 
-
-    core::Handle<core::RenderTexture_Color> offRenderColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(0.0f,1.0f,0.0f,1.0f));
-    core::Handle<core::RenderTexture_Depth> offRenderDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
+    core::Handle<core::RenderTexture_Color> offColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(0.0f,1.0f,0.0f,1.0f));
+    core::Handle<core::RenderTexture_Depth> offDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
 
     core::Handle<core::RenderTexture_Color> renderColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(1.0f,0.0f,0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> renderDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
@@ -20,8 +18,11 @@ int main()
 
     core::Handle<core::Model> model = resource::LoadModel("assets/models/cube.gltf");
     resource::Upload_VRAM(model);
+
+
     render::CommandBuffer offCommand;
     render::CommandBuffer renderCommand;
+
 
     struct Matrix
     {
@@ -51,38 +52,50 @@ int main()
     uniform.fragmentData = &color;
     uniform.fragmentSize = sizeof(glm::vec4);
 
+
+
     while(platform::ShouldClose() == false)
     {
 
+         // cube
+        offCommand.Begin();
+        offCommand.Clear(offColor,offDepth,pipeline);
+
+             offCommand.Record(model,uniform);
+
+        offCommand.Submit();
+
+
+
+        // ui
+        ui::NewFrame();
+            if(ImGui::Begin("Hello, world!") == true)
+            {
+                ImGui::Text("This is some useful text.");
+
+                ImVec2 availSize = ImGui::GetContentRegionAvail();
+                ImTextureID textureID = (ImTextureID)resource::GetRenderTexture_Color(offColor);
+                ImGui::Image(textureID,availSize);
+            }
+            ImGui::End();
+        ui::EndFrame();
+
+
+        renderCommand.Begin();
+        renderCommand.Begin_UI();
         renderCommand.Clear(renderColor,renderDepth,pipeline);
 
-            renderCommand.Record(model,uniform);
+        renderCommand.Record_UI();
 
         renderCommand.Submit();
 
-/*
-        ui::Clear();
-
-            if(ImGui::Begin("Hello, world!") == true)
-            {
-                ImVec2 availSize = ImGui::GetContentRegionAvail();
-
-//                ImTextureID textureID = (ImTextureID)resource::GetRenderTexture_Color(offRenderColor);
-
-                ImGui::Text("This is some useful text.");
-
- //               ImGui::Image(textureID, availSize);
-            }
-            ImGui::End();
-
-        ui::Submit();
-*/
+        render::CommandBuffer::RenderWindow(renderColor);
 
 
 
     }
 
-    std::cout<<"Hello World!"<<std::endl;
+    // std::cout<<"Hello World!"<<std::endl;
 
     return 0;
 }

@@ -3,6 +3,7 @@
 
 #include "0_core/core.hpp"
 #include "2_render/render.hpp"
+#include "2_render/ui.hpp"
 #include "imgui.h"
 
 #include <SDL3/SDL_gpu.h>
@@ -30,8 +31,6 @@ namespace resource
     core::Handle<core::Shader> LoadShader(const char* path);
 
     void Upload_VRAM(const core::Handle<core::Model> &handle);
-
-
 
     inline SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle)
     {

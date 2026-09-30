@@ -3,6 +3,7 @@
 
 #include "0_core/core.hpp"
 #include "2_render/render.hpp"
+#include "2_render/ui.hpp"
 #include "3_resource/resource.hpp"
 #include "ImVectorEditor.h"
 #include "imgui_internal.h"

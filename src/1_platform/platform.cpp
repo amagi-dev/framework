@@ -6,7 +6,6 @@ namespace platform
     static SDL_Window *window = NULL;
     void Initialize(const glm::ivec2 windowSize,const char* windowTitle)
     {
-
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
         //SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
 

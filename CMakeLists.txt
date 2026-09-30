@@ -43,9 +43,9 @@ set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/0_core/core.cpp"
     "${EXE_SOURCE_PATH}/1_platform/platform.cpp"
     "${EXE_SOURCE_PATH}/2_render/render.cpp"
+    "${EXE_SOURCE_PATH}/2_render/ui.cpp"
     "${EXE_SOURCE_PATH}/3_resource/resource.cpp"
 
-    "${EXE_SOURCE_PATH}/editor/ui.cpp"
     "${EXE_SOURCE_PATH}/editor/main.cpp"
 
     "${IMGUI_SOURCE_PATH}/imgui.cpp"
