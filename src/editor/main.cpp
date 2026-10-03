@@ -7,7 +7,7 @@ int main()
     render::Initialize();
     ui::Initialize();
 
-    core::Handle<core::RenderTexture_Color> offColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(0.0f,1.0f,0.0f,1.0f));
+    core::Handle<core::RenderTexture_Color> offColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(0.0f,0.0f,0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> offDepth = resource::CreateRenderTexture_Depth(glm::vec2(2560,1440));
 
     core::Handle<core::RenderTexture_Color> renderColor = resource::CreateRenderTexture_Color(glm::vec2(2560,1440),glm::vec4(1.0f,0.0f,0.0f,1.0f));
@@ -32,18 +32,14 @@ int main()
     };
     Matrix matrix;
 
-
-    glm::mat4 view = core::GetViewMatrix(glm::vec3(0.0f, 0.0f, 5.0f),glm::vec3(0.0f, 0.0f, 0.0f));
+    glm::mat4 view = core::GetViewMatrix(glm::vec3(0.0f,0.0f,5.0f),glm::vec3(0.0f,0.0f,0.0f));
     glm::mat4 projection = core::GetProjectionMatrix(90.0f,16.0f / 9.0f);
-    glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f, 0.0f, 0.0f),glm::vec3(0.0f, 0.0f, 0.0f),glm::vec3(1.0f, 1.0f, 1.0f));
+    glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f));
 
     matrix.model = modelMatrix;
     matrix.viewProjection = projection * view;
 
-
-
     glm::vec4 color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
-
 
     core::UniformBuffer uniform;
     uniform.vertexData = &matrix;
@@ -53,11 +49,10 @@ int main()
     uniform.fragmentSize = sizeof(glm::vec4);
 
 
-
     while(platform::ShouldClose() == false)
     {
 
-         // cube
+        // INFO: Tab : Scene
         offCommand.Begin();
         offCommand.Clear(offColor,offDepth,pipeline);
 
@@ -65,11 +60,59 @@ int main()
 
         offCommand.Submit();
 
-
-
-        // ui
+        // INFO: UI
         ui::NewFrame();
-            if(ImGui::Begin("Hello, world!") == true)
+        {
+            ImGui::BeginMainMenuBar();
+            {
+                if(ImGui::BeginMenu("File"))
+                {
+                    if(ImGui::MenuItem("New","Ctrl+N"))
+                    {
+
+                    }
+
+                    if(ImGui::MenuItem("Open...","Ctrl+O"))
+                    {
+
+                    }
+
+                    ImGui::Separator();
+                    if(ImGui::MenuItem("Exit","Alt+F4"))
+                    {
+
+                    }
+
+                    ImGui::EndMenu();
+                }
+
+                if(ImGui::BeginMenu("Edit"))
+                {
+                    if(ImGui::MenuItem("Undo","Ctrl+Z"))
+                    {
+
+                    }
+
+                    if(ImGui::MenuItem("Redo","Ctrl+Y",false,false))
+                    {
+
+                    }
+
+                    ImGui::EndMenu();
+                }
+
+            }
+
+            ImGui::EndMainMenuBar();
+
+            if(ImGui::Begin("Hierarchy") == true)
+            {
+                ImGui::Text("This is sample text");
+
+            }
+            ImGui::End();
+
+            if(ImGui::Begin("Scene View") == true)
             {
                 ImGui::Text("This is some useful text.");
 
@@ -78,9 +121,42 @@ int main()
                 ImGui::Image(textureID,availSize);
             }
             ImGui::End();
+
+            if(ImGui::Begin("Game View") == true)
+            {
+                ImGui::Text("This is some useful text.");
+            }
+            ImGui::End();
+
+            if(ImGui::Begin("Inspector") == true)
+            {
+                ImGui::Text("This is sample text");
+
+            }
+            ImGui::End();
+
+
+
+
+            if(ImGui::Begin("Asset") == true)
+            {
+                ImGui::Text("This is sample text");
+
+            }
+            ImGui::End();
+
+
+        }
         ui::EndFrame();
 
 
+
+
+
+
+
+
+        // INFO: Window Render
         renderCommand.Begin();
         renderCommand.Begin_UI();
         renderCommand.Clear(renderColor,renderDepth,pipeline);

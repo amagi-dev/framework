@@ -15,7 +15,7 @@ namespace ui
         ImGui_ImplSDL3_InitForSDLGPU(platform::GetWindow());
 
         io.FontGlobalScale = 2.0f;
-        const float fontSize = 16.0f;
+        const float fontSize = 22.0f;
         // io.Fonts->AddFontDefault();
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         // io.ConfigDockingWithShift = false;

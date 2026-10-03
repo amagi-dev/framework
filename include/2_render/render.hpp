@@ -16,14 +16,12 @@
  * */
 namespace render
 {
-
     struct Mesh
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
         unsigned int indexCount = 0;
     };
-
 
     struct RenderTexture_Color
     {
@@ -55,7 +53,6 @@ namespace render
     {
         SDL_GPUGraphicsPipeline *program = NULL;
     };
-
 
     struct Data
     {
