@@ -1,5 +1,4 @@
 #include "2_render/ui.hpp"
-
 #include "2_render/render.hpp"
 
 namespace ui
@@ -16,10 +15,9 @@ namespace ui
 
         io.FontGlobalScale = 2.0f;
         const float fontSize = 22.0f;
-        // io.Fonts->AddFontDefault();
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-        // io.ConfigDockingWithShift = false;
 
+        ImGui::GetStyle().Alpha = 1.0f;
         io.Fonts->AddFontFromFileTTF("assets/fonts/nerdfont.ttf",fontSize);
 
         ImGui_ImplSDLGPU3_InitInfo info = { 0 };

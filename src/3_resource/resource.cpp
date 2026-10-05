@@ -1,5 +1,6 @@
 #include "3_resource/resource.hpp"
 #include "0_core/core.hpp"
+#include "2_render/render.hpp"
 #include <SDL3/SDL_log.h>
 
 namespace resource
@@ -19,8 +20,6 @@ namespace resource
 
     core::Handle<core::Model> LoadModel(const char* path);
     core::Handle<core::Shader> LoadShader(const char* path);
-
-
     core::Handle<core::Shader> LoadShader(const char* path)
     {
         std::string source;
@@ -29,7 +28,21 @@ namespace resource
         return render::CreateShader(source);
     }
 
+    // Resize render texture color
+    bool Resize_RenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size)
+    {
+        glm::ivec2 originalSize = render::GetRenderTexture_ColorSize(handle);
 
+        if( (originalSize.x == size.x) && (originalSize.y == size.y))
+        {
+            return false;
+        }
+        std::cout<<size.x<<","<<size.y<<std::endl;
+        render::Release_RenderTexture(handle);
+        render::RecreateRenderTexture_Color(handle,size,glm::vec4(0.0f,0.0f,0.0f,1.0f));
+
+        return true;
+    }
 
 
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::ivec2 size,const glm::vec3 color,const float alpha)
@@ -58,6 +71,26 @@ namespace resource
         }
     }
 
+
+    // Upload model data to GPU VRAM
+    // INFO: Only if it has not been uploaded to VRAM
+    void Upload_VRAM(const core::Handle<core::Model> &handle)
+    {
+        if(handle.getId() >= models.size())
+        {
+            SDL_LogDebug(SDL_LOG_CATEGORY_INPUT,"Invalid model handle: ");
+            return;
+        }
+
+        if(models.at(handle.getId()).isUploadGPU == true)
+        {
+            SDL_LogDebug(SDL_LOG_CATEGORY_GPU,"This model is already uploaded to GPU: ");
+            return;
+        }
+
+        render::Upload(models.at(handle.getId()).mesh);
+        models.at(handle.getId()).isUploadGPU = true;
+    }
 
 
     core::Handle<core::Model> LoadModel(const char* path)
@@ -90,27 +123,10 @@ namespace resource
 
         LoadMeshFromNode_Recursive(&models.back().mesh,*scene,*scene->mRootNode);
 
+        Upload_VRAM(core::Handle<core::Model>{models.size() - 1}); // Upload to GPU
+
         return core::Handle<core::Model>{models.size() - 1};
 
-    }
-
-
-    void Upload_VRAM(const core::Handle<core::Model> &handle)
-    {
-        if(handle.getId() >= models.size())
-        {
-            SDL_LogDebug(SDL_LOG_CATEGORY_INPUT,"Invalid model handle: ");
-            return;
-        }
-
-        if(models.at(handle.getId()).isUploadGPU == true)
-        {
-            SDL_LogDebug(SDL_LOG_CATEGORY_GPU,"This model is already uploaded to GPU: ");
-            return;
-        }
-
-        render::Upload(models.at(handle.getId()).mesh);
-        models.at(handle.getId()).isUploadGPU = true;
     }
 
 

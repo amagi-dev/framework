@@ -42,6 +42,7 @@ set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/0_core/core.cpp"
     "${EXE_SOURCE_PATH}/1_platform/platform.cpp"
+    "${EXE_SOURCE_PATH}/2_physics/physics.cpp"
     "${EXE_SOURCE_PATH}/2_render/render.cpp"
     "${EXE_SOURCE_PATH}/2_render/ui.cpp"
     "${EXE_SOURCE_PATH}/3_resource/resource.cpp"
@@ -88,7 +89,7 @@ target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-core")
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
 #target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
 target_link_libraries(${EXE_NAME} PRIVATE "assimp")
-#target_link_libraries(${EXE_NAME} PRIVATE "box3d")
+target_link_libraries(${EXE_NAME} PRIVATE "box3d")
 
 target_link_libraries(${EXE_NAME} PRIVATE "GL")
 target_link_libraries(${EXE_NAME} PRIVATE "m")

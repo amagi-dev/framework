@@ -14,6 +14,10 @@
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 
+
+#include "box3d/box3d.h"
+
+
 #include "imgui.h"
 #include "ImGuizmo.h"
 #include "imconfig.h"
@@ -52,6 +56,8 @@
 using handle = unsigned long;
 namespace core
 {
+    const int windowWidth =  1920 * 2;
+    const int windowHeight =  1080 * 2;
 
     struct Command;
     struct Pipeline{};
@@ -60,11 +66,13 @@ namespace core
     struct RenderTexture_Color{};
     struct RenderTexture_Depth{};
     struct RenderTexture_Shadow{};
-
+    struct Physics{};
     template<typename T>
     class Handle
     {
     public:
+        Handle() = default;
+
         Handle(handle h) : id(h)
         {
 
@@ -75,7 +83,7 @@ namespace core
             return id;
         }
     private:
-        const handle id;
+        handle id;
 
     };
 
@@ -117,26 +125,47 @@ namespace core
         Fragment,
     };
 
+    struct UniformVertex
+    {
+        glm::mat4 modelMatrix;
+        glm::mat4 viewProjection;
+    };
+
+    struct UniformFragment
+    {
+        glm::vec4 color;
+    };
+
     struct Material
     {
-        handle shaderHandle = 0;
-        handle textureHandle = 0;
+        core::Handle<core::Shader> shader;
 
-        void* vertexUniformData = NULL;
-        void* fragmentUniformData = NULL;
+        UniformVertex uniformVertex;
+        UniformFragment uniformFragment;
 
-        size_t vertexUniformSize = 0;
-        size_t fragmentUniformSize = 0;
+        core::Handle<core::Pipeline> pipeline;
     };
 
     struct RenderData
     {
-        handle meshHandle = 0;
-        handle shaderHandle = 0;
-
+        core::Handle<core::Model> model;
         Material material;
     };
 
+
+    struct Ray
+    {
+        glm::vec3 origin = glm::vec3(0.0f, 0.0f, 0.0f);
+        glm::vec3 direction = glm::vec3(0.0f, 0.0f, 0.0f);  // distance vector
+    };
+
+    struct PhysicsData
+    {
+        b3BodyId bodyId = { };
+        b3BodyDef bodyDef = { };
+        b3ShapeId shapeId = { };
+
+    };
 
 
     inline void Error_Assert(const char* message)
@@ -151,7 +180,7 @@ namespace core
 
     inline glm::mat4 GetProjectionMatrix(const float fovAngle,const float aspectRatio)
     {
-        return glm::perspective(glm::radians(90.0f),16.0f / 9.0f,0.1f,1000.0f);
+        return glm::perspective(glm::radians(190.0f),aspectRatio,0.1f,1000.0f);
     }
 
     inline glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
@@ -180,6 +209,8 @@ namespace core
     {
         return projection * view;
     }
+
+
 }
 
 

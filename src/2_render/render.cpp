@@ -24,6 +24,17 @@ namespace render
         return device;
     }
 
+    void Release_RenderTexture(const core::Handle<core::RenderTexture_Color> &handle)
+    {
+        SDL_ReleaseGPUTexture(device,renderTextureColors.at(handle.getId()).texture);
+        renderTextureColors.at(handle.getId()).texture = NULL;
+    }
+
+    glm::ivec2 GetRenderTexture_ColorSize(const core::Handle<core::RenderTexture_Color> &handle)
+    {
+        return renderTextureColors.at(handle.getId()).size;
+    }
+
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
     {
         SDL_GPUTexture* texture = NULL;
@@ -56,6 +67,39 @@ namespace render
         return core::Handle<core::RenderTexture_Color>(renderTextureColors.size() - 1);
     }
 
+    void RecreateRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size,const glm::vec4 color)
+    {
+
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUColorTargetInfo colorTargetInfo = {};
+        SDL_zero(colorTargetInfo);
+        SDL_zero(info);
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;     // 16 bit float RGBA
+        info.width = size.x;                                        // size width
+        info.height = size.y;                                       // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        colorTargetInfo.texture = texture;                                          // カラーターゲットテクスチャを指定
+        colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // 黒背景
+        colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // 開始時にクリア
+        colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // 終了時に結果を保存
+
+        renderTextureColors.at(handle.getId()).clearColor = color;
+        renderTextureColors.at(handle.getId()).texture = texture;
+        renderTextureColors.at(handle.getId()).size = size;
+    }
 
     core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size)
     {
@@ -120,7 +164,6 @@ namespace render
         renderTextureShadows.emplace_back(RenderTexture_Shadow{texture,size});
         return core::Handle<core::RenderTexture_Shadow>(renderTextureShadows.size() - 1);
     }
-
 
 
 SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage)
@@ -195,6 +238,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
     shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
     shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;
     shaderInfo.num_uniform_buffers = metadata->resource_info.num_uniform_buffers;
+
+    // std::cout<< metadata->inputs[0].vector_type <<" " <<metadata->inputs[0].vector_size<<std::endl;
 
     program = SDL_CreateGPUShader(device,&shaderInfo);
     if(program == NULL)
@@ -676,7 +721,7 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
     }
 
 
-    void CommandBuffer::Record(const core::Handle<core::Model> &model,const core::UniformBuffer &uniform)
+    void CommandBuffer::Record(const core::Handle<core::Model> &model,const core::Material &material)
     {
         Mesh &mesh = meshBuffers.at(model.getId());
 
@@ -694,8 +739,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
 
         // Uniform
-        SDL_PushGPUVertexUniformData(buffer,0,uniform.vertexData,uniform.vertexSize);       //worldviewprojection matrix
-        SDL_PushGPUFragmentUniformData(buffer,0,uniform.fragmentData,uniform.fragmentSize); //color
+        SDL_PushGPUVertexUniformData(buffer,0,&material.uniformVertex,sizeof(material.uniformVertex));       // Vertex
+        SDL_PushGPUFragmentUniformData(buffer,0,&material.uniformFragment,sizeof(material.uniformFragment)); // Fragment
 
         SDL_DrawGPUIndexedPrimitives(renderPass,mesh.indexCount,1,0,0,0);
     }

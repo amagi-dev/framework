@@ -30,6 +30,10 @@ namespace resource
     core::Handle<core::Model> LoadModel(const char* path);
     core::Handle<core::Shader> LoadShader(const char* path);
 
+
+    bool Resize_RenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size);
+
+
     void Upload_VRAM(const core::Handle<core::Model> &handle);
 
     inline SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle)

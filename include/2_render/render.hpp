@@ -63,6 +63,10 @@ namespace render
 
     void Initialize();   // initialize SDL3 GPU device
 
+    glm::ivec2 GetRenderTexture_ColorSize(const core::Handle<core::RenderTexture_Color> &handle);
+
+    void Release_RenderTexture(const core::Handle<core::RenderTexture_Color> &handle);
+    void RecreateRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size,const glm::vec4 color);
     // render texture
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size);
@@ -93,7 +97,8 @@ namespace render
         void Begin_UI();
         void Begin();
         void Clear(const core::Handle<core::RenderTexture_Color> &renderColor,const core::Handle<core::RenderTexture_Depth> &renderDepth,const core::Handle<core::Pipeline> &pipeline);
-        void Record(const core::Handle<core::Model> &model,const core::UniformBuffer &uniform);
+
+        void Record(const core::Handle<core::Model> &model,const core::Material &material);
         void Record_UI();
         void Submit();
 

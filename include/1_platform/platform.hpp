@@ -17,6 +17,7 @@
 namespace platform
 {
     void Initialize(const glm::ivec2 windowSize,const char* windowTitle);
+
     bool ShouldClose();
 
 
