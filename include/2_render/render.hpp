@@ -5,11 +5,13 @@
 #include "1_platform/platform.hpp"
 #include "2_render/ui.hpp"
 #include "imgui_internal.h"
+#include <SDL3/SDL_gpu.h>
 
 #include <SDL3/SDL_gpu.h>
 #include <vector>
 #include <string>
 
+// Render class
 
 /* NOTE: SDL3 and ImGui
  * GPU resource only
@@ -102,16 +104,33 @@ namespace render
         void Record_UI();
         void Submit();
 
+
+
+
+
         SDL_GPUCommandBuffer const* GetBuffer() const
         {
             return buffer;
         }
     private:
+
         SDL_GPURenderPass* renderPass = NULL;
         SDL_GPUCommandBuffer *buffer = NULL;
     };
 
 
+
+
+    class Swapchain
+    {
+    public:
+        static void Clear();
+        static void Present();
+
+
+    private:
+
+    };
 
     void Release();
 

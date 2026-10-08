@@ -22,6 +22,8 @@ namespace platform
 
 
 
+
+
     SDL_Window* GetWindow();
 }
 

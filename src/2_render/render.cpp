@@ -1,6 +1,7 @@
 #include "2_render/render.hpp"
 #include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
+#include "imgui.h"
 #include <SDL3/SDL_gpu.h>
 // #include "0_core/core.hpp"
 
@@ -587,21 +588,53 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         return renderTextureColors.at(handle.getId()).texture;
     }
 
-    void CommandBuffer::RenderWindow(const core::Handle<core::RenderTexture_Color> &renderColor)
+
+
+
+    void Swapchain::Present()
     {
 
-        SDL_GPUCommandBuffer *buffer = SDL_AcquireGPUCommandBuffer(device);
+        SDL_GPURenderPass* renderPass;
+        SDL_GPUCommandBuffer *buffer;
 
-        Uint32 w = renderTextureColors.at(renderColor.getId()).size.x;
-        Uint32 h = renderTextureColors.at(renderColor.getId()).size.y;
 
-        if(SDL_WaitAndAcquireGPUSwapchainTexture(buffer,platform::GetWindow(),&renderTextureColors.at(renderColor.getId()).texture,&w,&h) == false)
+        buffer = SDL_AcquireGPUCommandBuffer(device);
+
+        Uint32 w = 0;
+        Uint32 h = 0;
+        SDL_GPUTexture *swapchainTexture = nullptr;
+
+        if(SDL_WaitAndAcquireGPUSwapchainTexture(buffer,platform::GetWindow(),&swapchainTexture,&w,&h) == false)
         {
             SDL_SubmitGPUCommandBuffer(buffer);
             return;
         }
 
+        int width;
+        int height;
+        SDL_GetWindowSizeInPixels(platform::GetWindow(),&width,&height);
 
+        std::cout<<"Swapchain size: "<<w<<"x"<<h<<std::endl;    // NOTE:
+        std::cout<<"Swapchain size: "<<width<<"x"<<height<<std::endl;
+
+        SDL_GPUColorTargetInfo targetInfo = {};
+        SDL_zero(targetInfo);
+        targetInfo.texture = swapchainTexture;
+        targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+        targetInfo.store_op = SDL_GPU_STOREOP_STORE;
+        targetInfo.clear_color = (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f };
+
+        if (ImGui::GetDrawData()->DisplaySize.x > (float)w) ImGui::GetDrawData()->DisplaySize.x = (float)w;
+        if (ImGui::GetDrawData()->DisplaySize.y > (float)h) ImGui::GetDrawData()->DisplaySize.y = (float)h;
+
+        ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer);
+        renderPass = SDL_BeginGPURenderPass(buffer,&targetInfo,1,nullptr);
+        // SDL_SetGPUViewport(renderPass,&viewport);
+
+        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
+
+
+        SDL_EndGPURenderPass(renderPass);
         if(SDL_SubmitGPUCommandBuffer(buffer) == false)
         {
             SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
@@ -670,7 +703,6 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         }
     }
 
-
     void CommandBuffer::Begin_UI()
     {
         ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer);
@@ -683,7 +715,6 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
 
     void Initialize()
     {
-
         device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC,true,NULL);
 
         if (device == NULL)
@@ -738,13 +769,13 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         vertexBinding.offset = 0;
         SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
 
+
         // Uniform
         SDL_PushGPUVertexUniformData(buffer,0,&material.uniformVertex,sizeof(material.uniformVertex));       // Vertex
         SDL_PushGPUFragmentUniformData(buffer,0,&material.uniformFragment,sizeof(material.uniformFragment)); // Fragment
 
         SDL_DrawGPUIndexedPrimitives(renderPass,mesh.indexCount,1,0,0,0);
     }
-
 
     SDL_GPUGraphicsPipeline const* GetPipeline(const core::Handle<core::Pipeline> &handle)
     {

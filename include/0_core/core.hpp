@@ -56,9 +56,12 @@
 using handle = unsigned long;
 namespace core
 {
-    const int windowWidth =  1920 * 2;
-    const int windowHeight =  1080 * 2;
+    const int windowWidth =  2560;
+    const int windowHeight =  1440;
 
+    // const int windowWidth =  1920 * 2;
+    // const int windowHeight =  1080 * 2;
+    //
     struct Command;
     struct Pipeline{};
     struct Model{};

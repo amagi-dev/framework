@@ -19,8 +19,8 @@ namespace platform
             SDL_Quit();
         }
 
-        SDL_WindowFlags flags = 0;
-        //SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+        // SDL_WindowFlags flags = 0;
+        SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
         window = SDL_CreateWindow(windowTitle,windowSize.x,windowSize.y,flags);
 
         if (window == NULL)

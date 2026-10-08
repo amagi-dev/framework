@@ -37,7 +37,7 @@ namespace resource
         {
             return false;
         }
-        std::cout<<size.x<<","<<size.y<<std::endl;
+        // std::cout<<size.x<<","<<size.y<<std::endl;
         render::Release_RenderTexture(handle);
         render::RecreateRenderTexture_Color(handle,size,glm::vec4(0.0f,0.0f,0.0f,1.0f));
 

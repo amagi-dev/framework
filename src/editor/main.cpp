@@ -31,7 +31,6 @@ int main()
 
     while(platform::ShouldClose() == false)
     {
-
         renderCommand.Begin();                              // Begin render pass
         renderCommand.Clear(offColor,offDepth,pipeline);    // Clear render target and bind pipeline
 
@@ -45,27 +44,23 @@ int main()
         {
             editor::MenuBar::Render();
             inspector.Render();
-            sceneView.Render(offColor);
-
+            // sceneView.Render(offColor);
         }
         ui::EndFrame();
 
 
 
         // INFO: Window final render
-        finalCommand.Begin();                                  // Begin render pass
-        finalCommand.Begin_UI();                               // Begin UI render pass
-        finalCommand.Clear(renderColor,renderDepth,pipeline);  // Clear render target and bind pipeline
+        render::Swapchain::Present();
 
 
-        finalCommand.Record_UI();  // Recrd UI
-        finalCommand.Submit();     // Submit command
+
 
         physics::RayCast(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,-50.0f));
         physics::Update();
 
 
-        render::CommandBuffer::RenderWindow(renderColor); // windows render
+
     }
 
     render::Release();  // Release render resources

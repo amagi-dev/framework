@@ -24,7 +24,7 @@ namespace editor
                 size = ImGui::GetContentRegionAvail();
                 scene::Scene::size = glm::vec2(size.x,size.y);
 
-                std::cout<<"Size:    "<<size.x<<","<<size.y<<std::endl;
+                // std::cout<<"Size:    "<<size.x<<","<<size.y<<std::endl;
 
                 resource::Resize_RenderTexture_Color(offColor,glm::ivec2(size.x,size.y));
 
