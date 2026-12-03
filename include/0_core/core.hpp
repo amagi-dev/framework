@@ -14,9 +14,7 @@
 
 #include <SDL3_shadercross/SDL_shadercross.h>
 
-
 #include "box3d/box3d.h"
-
 
 #include "imgui.h"
 #include "ImGuizmo.h"
@@ -56,12 +54,14 @@
 using handle = unsigned long;
 namespace core
 {
-    const int windowWidth =  2560;
-    const int windowHeight =  1440;
+    // window size
+    const int windowWidth =  2560; // width
+    const int windowHeight =  1440; // height
 
     // const int windowWidth =  1920 * 2;
     // const int windowHeight =  1080 * 2;
-    //
+
+
     struct Command;
     struct Pipeline{};
     struct Model{};
@@ -70,6 +70,7 @@ namespace core
     struct RenderTexture_Depth{};
     struct RenderTexture_Shadow{};
     struct Physics{};
+
     template<typename T>
     class Handle
     {
@@ -203,8 +204,8 @@ namespace core
         glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
 
         glm::mat4 modelMatrix = positionMatrix * rotationMatrix * scaleMatrix;
-        return modelMatrix;
 
+        return modelMatrix;
     }
 
 

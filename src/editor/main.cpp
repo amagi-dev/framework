@@ -7,21 +7,16 @@
 
 int main()
 {
-    platform::Initialize(glm::ivec2(core::windowWidth,core::windowHeight),"SDL3 GPU Test");
+    // Initialize
+    platform::Initialize(glm::ivec2(core::windowWidth,core::windowHeight),"SDL3 GPU Test"); // ploatform
     render::Initialize();
     ui::Initialize();
     physics::Initialize();
 
-    core::Handle<core::RenderTexture_Color> renderColor = resource::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
-    core::Handle<core::RenderTexture_Depth> renderDepth = resource::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
-
     core::Handle<core::RenderTexture_Color> offColor = resource::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> offDepth = resource::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
-
-
     render::CommandBuffer renderCommand;
-    render::CommandBuffer finalCommand;
 
     core::Handle<core::Shader> shader = resource::LoadShader("assets/shaders/3d/fragment.hlsl");
     core::Handle<core::Pipeline> pipeline = resource::CreatePipeline(shader);
@@ -44,7 +39,7 @@ int main()
         {
             editor::MenuBar::Render();
             inspector.Render();
-            // sceneView.Render(offColor);
+            sceneView.Render(offColor);
         }
         ui::EndFrame();
 

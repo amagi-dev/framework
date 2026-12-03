@@ -38,10 +38,6 @@ namespace scene
         Scene()
         {
 
-
-
-
-
         };
 
         inline static glm::vec3 position = glm::vec3(0.0f,0.0f,0.0f);
@@ -50,7 +46,7 @@ namespace scene
 
         static glm::mat4 GetViewProjection()
         {
-            std::cout<<"GetViewProjection():    "<<size.x<<","<<size.y<<std::endl;
+            // std::cout<<"GetViewProjection():    "<<size.x<<","<<size.y<<std::endl;
 
             return core::GetViewProjectionMatrix(core::GetProjectionMatrix(90.0f,size.x / size.y),core::GetViewMatrix(position,target));
         }

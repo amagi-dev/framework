@@ -69,6 +69,7 @@ namespace render
 
     void Release_RenderTexture(const core::Handle<core::RenderTexture_Color> &handle);
     void RecreateRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size,const glm::vec4 color);
+
     // render texture
     core::Handle<core::RenderTexture_Color> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
     core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size);

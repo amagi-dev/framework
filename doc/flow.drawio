@@ -1,9 +1,12 @@
-<mxfile host="app.diagrams.net">
+<mxfile host="app.diagrams.net" pages="2">
   <diagram name="ページ-1" id="Vsge62XPMH29VsojSBg1">
-    <mxGraphModel dx="1292" dy="1041" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1930" dy="1089" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=light-dark(#0050EF,#152331);fontColor=#ffffff;strokeColor=#001DBC;" value="" vertex="1">
+          <mxGeometry height="410" width="570" x="520" y="640" as="geometry" />
+        </mxCell>
         <mxCell id="91aQ0RA3aMVE-GPU3uQk-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=3;fontSize=21;fontStyle=1" value="Core" vertex="1">
           <mxGeometry height="60" width="120" x="340" y="490" as="geometry" />
         </mxCell>
@@ -42,6 +45,53 @@
         </mxCell>
         <mxCell id="fylv2fjUP8KIyV6_0p2Y-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=3;fontSize=21;fontStyle=1" value="loop" vertex="1">
           <mxGeometry height="60" width="120" x="940" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-12" edge="1" parent="1" source="419mxQ6SSDdsLRl2y9yp-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="419mxQ6SSDdsLRl2y9yp-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=3;fontSize=21;fontStyle=1" value="Engine / C++" vertex="1">
+          <mxGeometry height="70" width="190" x="780" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=3;fontSize=21;fontStyle=1" value="Runtime/C#" vertex="1">
+          <mxGeometry height="70" width="190" x="780" y="900" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-4" edge="1" parent="1" source="419mxQ6SSDdsLRl2y9yp-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="419mxQ6SSDdsLRl2y9yp-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Egnine Source code" vertex="1">
+          <mxGeometry height="60" width="120" x="370" y="705" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-6" edge="1" parent="1" source="419mxQ6SSDdsLRl2y9yp-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="419mxQ6SSDdsLRl2y9yp-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="User written C#" vertex="1">
+          <mxGeometry height="60" width="120" x="620" y="905" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-13" edge="1" parent="1" source="419mxQ6SSDdsLRl2y9yp-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="419mxQ6SSDdsLRl2y9yp-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="419mxQ6SSDdsLRl2y9yp-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=3;fontSize=21;fontStyle=1" value="Build" vertex="1">
+          <mxGeometry height="40" width="160" x="795" y="800" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="wizvmq-YmAXJIXlujXXj" name="Architecture">
+    <mxGraphModel dx="1882" dy="1382" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="5JnhBJTGJk564DIyRFmO-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=13;fontColor=#1B1F24;fillColor=#EEF4FF;" value="Color" vertex="1">
+          <mxGeometry height="60" width="120" x="-75" y="-22" as="geometry" />
+        </mxCell>
+        <mxCell id="5JnhBJTGJk564DIyRFmO-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=13;fontColor=#1B1F24;fillColor=#EEF4FF;" value="Depth" vertex="1">
+          <mxGeometry height="60" width="120" x="77" y="-22" as="geometry" />
+        </mxCell>
+        <mxCell id="5JnhBJTGJk564DIyRFmO-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Frame Buffer" vertex="1">
+          <mxGeometry height="88" width="329" x="-109" y="-201" as="geometry" />
+        </mxCell>
+        <mxCell id="5JnhBJTGJk564DIyRFmO-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=13;fontColor=#1B1F24;fillColor=#EEF4FF;" value="Shadow" vertex="1">
+          <mxGeometry height="60" width="120" x="228" y="-22" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

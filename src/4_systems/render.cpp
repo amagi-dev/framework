@@ -167,90 +167,90 @@ namespace render
     }
 
 
-SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage)
-{
-    SDL_GPUShader* program = NULL;
-
-    size_t size = source.size();
-    SDL_ShaderCross_HLSL_Info hlsl = { };
-    SDL_zero(hlsl);
-
-    hlsl.source = source.c_str();
-    hlsl.props = SDL_CreateProperties();
-
-    if(stage == core::ShaderStage::Vertex)
+    SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage)
     {
-        hlsl.entrypoint = "Vertex_Main";
-        hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
+        SDL_GPUShader* program = NULL;
+
+        size_t size = source.size();
+        SDL_ShaderCross_HLSL_Info hlsl = { };
+        SDL_zero(hlsl);
+
+        hlsl.source = source.c_str();
+        hlsl.props = SDL_CreateProperties();
+
+        if(stage == core::ShaderStage::Vertex)
+        {
+            hlsl.entrypoint = "Vertex_Main";
+            hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_VERTEX;
+        }
+        else if(stage == core::ShaderStage::Fragment)
+        {
+            hlsl.entrypoint = "Fragment_Main";
+            hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT;
+        }
+
+        if(hlsl.entrypoint == NULL)
+        {
+            SDL_Log("CompileShader(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        void* spirv = SDL_ShaderCross_CompileSPIRVFromHLSL(&hlsl,&size);
+        if(spirv == NULL)
+        {
+            SDL_Log("CompileShader(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        SDL_PropertiesID props = SDL_CreateProperties();
+        SDL_ShaderCross_GraphicsShaderMetadata *metadata = SDL_ShaderCross_ReflectGraphicsSPIRV((Uint8*)spirv,size,props);
+
+        if(metadata == NULL)
+        {
+            SDL_Log("CompileShader(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        SDL_GPUShaderCreateInfo shaderInfo;
+        SDL_zero(shaderInfo);
+
+        shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
+
+        if(stage == core::ShaderStage::Vertex)
+        {
+            shaderInfo.entrypoint = "Vertex_Main";
+            shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
+        }
+        else if(stage == core::ShaderStage::Fragment)
+        {
+            shaderInfo.entrypoint = "Fragment_Main";
+            shaderInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+        }
+
+        if(shaderInfo.entrypoint == NULL)
+        {
+            SDL_Log("CompileShader(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        shaderInfo.code = (const Uint8*)spirv;
+        shaderInfo.code_size = size;
+        shaderInfo.num_samplers = metadata->resource_info.num_samplers;
+        shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
+        shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;
+        shaderInfo.num_uniform_buffers = metadata->resource_info.num_uniform_buffers;
+
+        // std::cout<< metadata->inputs[0].vector_type <<" " <<metadata->inputs[0].vector_size<<std::endl;
+
+        program = SDL_CreateGPUShader(device,&shaderInfo);
+        if(program == NULL)
+        {
+            SDL_Log("CompileShader(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+        *metadata_out = *metadata;
+        return program;
     }
-    else if(stage == core::ShaderStage::Fragment)
-    {
-        hlsl.entrypoint = "Fragment_Main";
-        hlsl.shader_stage = SDL_SHADERCROSS_SHADERSTAGE_FRAGMENT;
-    }
-
-    if(hlsl.entrypoint == NULL)
-    {
-        SDL_Log("CompileShader(): %s",SDL_GetError());
-        SDL_Quit();
-    }
-
-    void* spirv = SDL_ShaderCross_CompileSPIRVFromHLSL(&hlsl,&size);
-    if(spirv == NULL)
-    {
-        SDL_Log("CompileShader(): %s",SDL_GetError());
-        SDL_Quit();
-    }
-
-    SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_ShaderCross_GraphicsShaderMetadata *metadata = SDL_ShaderCross_ReflectGraphicsSPIRV((Uint8*)spirv,size,props);
-
-    if(metadata == NULL)
-    {
-        SDL_Log("CompileShader(): %s",SDL_GetError());
-        SDL_Quit();
-    }
-
-    SDL_GPUShaderCreateInfo shaderInfo;
-    SDL_zero(shaderInfo);
-
-    shaderInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
-
-    if(stage == core::ShaderStage::Vertex)
-    {
-        shaderInfo.entrypoint = "Vertex_Main";
-        shaderInfo.stage = SDL_GPU_SHADERSTAGE_VERTEX;
-    }
-    else if(stage == core::ShaderStage::Fragment)
-    {
-        shaderInfo.entrypoint = "Fragment_Main";
-        shaderInfo.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    }
-
-    if(shaderInfo.entrypoint == NULL)
-    {
-        SDL_Log("CompileShader(): %s",SDL_GetError());
-        SDL_Quit();
-    }
-
-    shaderInfo.code = (const Uint8*)spirv;
-    shaderInfo.code_size = size;
-    shaderInfo.num_samplers = metadata->resource_info.num_samplers;
-    shaderInfo.num_storage_textures = metadata->resource_info.num_storage_textures;
-    shaderInfo.num_storage_buffers = metadata->resource_info.num_storage_buffers;
-    shaderInfo.num_uniform_buffers = metadata->resource_info.num_uniform_buffers;
-
-    // std::cout<< metadata->inputs[0].vector_type <<" " <<metadata->inputs[0].vector_size<<std::endl;
-
-    program = SDL_CreateGPUShader(device,&shaderInfo);
-    if(program == NULL)
-    {
-        SDL_Log("CompileShader(): %s",SDL_GetError());
-        SDL_Quit();
-    }
-    *metadata_out = *metadata;
-    return program;
-}
 
     core::Handle<core::Shader> CreateShader(const std::string &source)
     {
@@ -614,8 +614,8 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         int height;
         SDL_GetWindowSizeInPixels(platform::GetWindow(),&width,&height);
 
-        std::cout<<"Swapchain size: "<<w<<"x"<<h<<std::endl;    // NOTE:
-        std::cout<<"Swapchain size: "<<width<<"x"<<height<<std::endl;
+        // std::cout<<"Swapchain size: "<<w<<"x"<<h<<std::endl;    // NOTE:
+        // std::cout<<"Swapchain size: "<<width<<"x"<<height<<std::endl;
 
         SDL_GPUColorTargetInfo targetInfo = {};
         SDL_zero(targetInfo);
@@ -748,14 +748,16 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
             SDL_DestroyWindow(platform::GetWindow());
             SDL_Quit();
         }
-
     }
 
-
+    /*
+     * # Record Command
+     * */
     void CommandBuffer::Record(const core::Handle<core::Model> &model,const core::Material &material)
     {
         Mesh &mesh = meshBuffers.at(model.getId());
 
+        // Index
         SDL_GPUBufferBinding indexBinding = {};
         SDL_zero(indexBinding);
         indexBinding.buffer = mesh.index;
@@ -769,12 +771,11 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         vertexBinding.offset = 0;
         SDL_BindGPUVertexBuffers(renderPass,0,&vertexBinding,1);
 
-
         // Uniform
         SDL_PushGPUVertexUniformData(buffer,0,&material.uniformVertex,sizeof(material.uniformVertex));       // Vertex
         SDL_PushGPUFragmentUniformData(buffer,0,&material.uniformFragment,sizeof(material.uniformFragment)); // Fragment
 
-        SDL_DrawGPUIndexedPrimitives(renderPass,mesh.indexCount,1,0,0,0);
+        SDL_DrawGPUIndexedPrimitives(renderPass,mesh.indexCount,1,0,0,0);   // draw
     }
 
     SDL_GPUGraphicsPipeline const* GetPipeline(const core::Handle<core::Pipeline> &handle)
@@ -782,8 +783,39 @@ SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const
         return pipelines.at(handle.getId()).program;
     }
 
+/*
+    static std::vector<Shader> shaders;
+    static std::vector<Pipeline> pipelines;
+    static std::vector<Mesh> meshBuffers;
+    static std::vector<CommandBuffer> comma;
+*/
 
     void Release()
-    {    }
+    {
+        for(auto tex : renderTextureColors)
+        {
+            SDL_ReleaseGPUTexture(device,tex.texture);
+        }
+
+        for(auto tex : renderTextureDepths)
+        {
+            SDL_ReleaseGPUTexture(device,tex.texture);
+        }
+
+        for(auto tex : renderTextureShadows)
+        {
+            SDL_ReleaseGPUTexture(device,tex.texture);
+        }
+
+        for(auto sh : shaders)
+        {
+
+        }
+
+
+
+
+
+    }
 
 }
