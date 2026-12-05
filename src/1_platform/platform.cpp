@@ -37,36 +37,36 @@ namespace platform
     // if (SDL_WindowSupportsGPUPresentMode(device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)){ }  // check vsync support
     }
 
-
-    core::Ray GetVectorFromScreen(const glm::vec2 &mousePosition,const glm::mat4 &view,const glm::mat4 &projection)
-    {
-        glm::ivec2 windowSize;
-        glm::vec2 ndc;
-        SDL_GetWindowSizeInPixels(GetWindow(),&windowSize.x,&windowSize.y);
-        ndc.x = (2.0f * mousePosition.x) / windowSize.x  - 1.0f;
-        ndc.y = 1.0f - (2.0f * mousePosition.y) / windowSize.y;  // Y反転
-
-
-        glm::vec4 viewport(0, 0, windowSize.x, windowSize.y);
-
-        // ニアプレーン上の点（winZ = 0.0）
-        // glm::vec3 nearPoint = glm::unProject(
-        //     glm::vec3(mousePosition.x, windowSize.y - mousePosition.y, 0.0f),  // Y反転に注意
-        //     view, projection,viewport
-        // );
-
-        // ファープレーン上の点（winZ = 1.0）
-        glm::vec3 farPoint = glm::unProject(
-            glm::vec3(mousePosition.x,windowSize.y - mousePosition.y,1.0f),
-            view,projection,viewport
-        );
-
-        glm::vec3 origin = glm::vec3(glm::inverse(view)[3]);    // Camera position
-        glm::vec3 rayDirection = glm::normalize(farPoint - origin);
-
-        return core::Ray{origin,rayDirection};
-    }
-
+    //
+    // core::Ray GetVectorFromScreen(const glm::vec2 &mousePosition,const glm::mat4 &view,const glm::mat4 &projection)
+    // {
+    //     glm::ivec2 windowSize;
+    //     glm::vec2 ndc;
+    //     SDL_GetWindowSizeInPixels(GetWindow(),&windowSize.x,&windowSize.y);
+    //     ndc.x = (2.0f * mousePosition.x) / windowSize.x  - 1.0f;
+    //     ndc.y = 1.0f - (2.0f * mousePosition.y) / windowSize.y;  // Y反転
+    //
+    //
+    //     glm::vec4 viewport(0, 0, windowSize.x, windowSize.y);
+    //
+    //     // ニアプレーン上の点（winZ = 0.0）
+    //     // glm::vec3 nearPoint = glm::unProject(
+    //     //     glm::vec3(mousePosition.x, windowSize.y - mousePosition.y, 0.0f),  // Y反転に注意
+    //     //     view, projection,viewport
+    //     // );
+    //
+    //     // ファープレーン上の点（winZ = 1.0）
+    //     glm::vec3 farPoint = glm::unProject(
+    //         glm::vec3(mousePosition.x,windowSize.y - mousePosition.y,1.0f),
+    //         view,projection,viewport
+    //     );
+    //
+    //     glm::vec3 origin = glm::vec3(glm::inverse(view)[3]);    // Camera position
+    //     glm::vec3 rayDirection = glm::normalize(farPoint - origin);
+    //
+    //     return core::Ray{origin,rayDirection};
+    // }
+    //
     bool ShouldClose()
     {
         // deltaTime = currentTime - prevTime;

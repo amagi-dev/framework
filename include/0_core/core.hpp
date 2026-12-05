@@ -49,172 +49,43 @@
 
 
 /*NOTE: Math,Error,Log,Memory
+ *
  * */
 
 using handle = unsigned long;
 namespace core
 {
-    // window size
+
+   // window size
     const int windowWidth =  2560; // width
     const int windowHeight =  1440; // height
 
-    // const int windowWidth =  1920 * 2;
-    // const int windowHeight =  1080 * 2;
 
-
-    struct Command;
-    struct Pipeline{};
-    struct Model{};
-    struct Shader{};
-    struct RenderTexture_Color{};
-    struct RenderTexture_Depth{};
-    struct RenderTexture_Shadow{};
-    struct Physics{};
 
     template<typename T>
-    class Handle
+    struct Handle
     {
-    public:
-        Handle() = default;
-
-        Handle(handle h) : id(h)
-        {
-
-        }
-
-        handle getId() const
-        {
-            return id;
-        }
-    private:
-        handle id;
-
-    };
-
-    struct Vertex
-    {
-        glm::vec3 position;
-        glm::vec3 normal;
-        glm::vec2 uv;
-
-    };
-
-    struct Mesh
-    {
-        std::vector<Vertex> vertices;
-        std::vector<unsigned int> indices;
-    };
-
-    struct UniformBuffer
-    {
-        void* vertexData = NULL;
-        size_t vertexSize = 0;
-
-        void* fragmentData = NULL;
-        size_t fragmentSize = 0;
-
-    };
-
-    enum class Culling
-    {
-        Front,
-        Back,
-        None,
+        unsigned int generation;    // generation level
+        unsigned int index;         // index number
     };
 
 
-    enum class ShaderStage
-    {
-        Vertex,
-        Fragment,
-    };
-
-    struct UniformVertex
-    {
-        glm::mat4 modelMatrix;
-        glm::mat4 viewProjection;
-    };
-
-    struct UniformFragment
-    {
-        glm::vec4 color;
-    };
-
-    struct Material
-    {
-        core::Handle<core::Shader> shader;
-
-        UniformVertex uniformVertex;
-        UniformFragment uniformFragment;
-
-        core::Handle<core::Pipeline> pipeline;
-    };
-
-    struct RenderData
-    {
-        core::Handle<core::Model> model;
-        Material material;
-    };
 
 
-    struct Ray
-    {
-        glm::vec3 origin = glm::vec3(0.0f, 0.0f, 0.0f);
-        glm::vec3 direction = glm::vec3(0.0f, 0.0f, 0.0f);  // distance vector
-    };
-
-    struct PhysicsData
-    {
-        b3BodyId bodyId = { };
-        b3BodyDef bodyDef = { };
-        b3ShapeId shapeId = { };
-
-    };
-
-
-    inline void Error_Assert(const char* message)
-    {
-        SDL_LogError(SDL_LOG_CATEGORY_ERROR,"%s",message);
-    }
-
-    inline glm::mat4 GetViewMatrix(const glm::vec3 &position,const glm::vec3 &targetPosition)
-    {
-        return glm::lookAt(position,targetPosition,glm::vec3(0.0f, 1.0f, 0.0f));
-    }
-
-    inline glm::mat4 GetProjectionMatrix(const float fovAngle,const float aspectRatio)
-    {
-        return glm::perspective(glm::radians(190.0f),aspectRatio,0.1f,1000.0f);
-    }
-
-    inline glm::mat4 GetModelMatrix(const glm::vec3 position,const glm::vec3 anglesDegrees,const glm::vec3 scale)
-    {
-        glm::vec3 rad = glm::radians(anglesDegrees);
-
-        glm::quat qX = glm::angleAxis(rad.x,glm::vec3(1.0f,0.0f,0.0f));
-        glm::quat qY = glm::angleAxis(rad.y,glm::vec3(0.0f,1.0f,0.0f));
-        glm::quat qZ = glm::angleAxis(rad.z,glm::vec3(0.0f,0.0f,1.0f));
-
-        glm::quat rotation{1.0f,0.0f,0.0f,0.0f};
-
-        rotation = qY * qX * qZ;    // Unity style
-
-        glm::mat4 positionMatrix = glm::translate(glm::mat4(1.0f),position);
-        glm::mat4 rotationMatrix = glm::mat4_cast(rotation);
-        glm::mat4 scaleMatrix    = glm::scale(glm::mat4(1.0f),scale);
-
-        glm::mat4 modelMatrix = positionMatrix * rotationMatrix * scaleMatrix;
-
-        return modelMatrix;
-    }
-
-
-    inline glm::mat4 GetViewProjectionMatrix(const glm::mat4 &projection,const glm::mat4 &view)
-    {
-        return projection * view;
-    }
-
-
+    // struct Ray
+    // {
+    //     glm::vec3 origin = glm::vec3(0.0f, 0.0f, 0.0f);
+    //     glm::vec3 direction = glm::vec3(0.0f, 0.0f, 0.0f);  // distance vector
+    // };
+    //
+    // Box3D
+    // struct PhysicsData
+    // {
+    //     b3BodyId bodyId = { };
+    //     b3BodyDef bodyDef = { };
+    //     b3ShapeId shapeId = { };
+    // };
+    //
 }
 
 

@@ -1,8 +1,8 @@
 #ifndef ___MENU_BAR_HPP___
 #define ___MENU_BAR_HPP___
 
-#include "4_scene/scene.hpp"
-#include "2_render/ui.hpp"
+#include "5_scene/scene.hpp"
+#include "4_systems/ui.hpp"
 
 namespace editor
 {
@@ -52,7 +52,7 @@ namespace editor
                         {
                             std::cout<<"Add Cube"<<std::endl;
 
-                            scene::Scene::AddCube(glm::vec3(0.0f,0.0f,-2.0f),glm::vec3(0.7f,0.7f,0.7f));
+                            // scene::Scene::AddCube(glm::vec3(0.0f,0.0f,-2.0f),glm::vec3(0.7f,0.7f,0.7f));
                         }
 
                         ImGui::EndMenu();

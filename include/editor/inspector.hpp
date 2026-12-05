@@ -1,7 +1,7 @@
 #ifndef ___INSPECTOR_HPP___
 #define ___INSPECTOR_HPP___
 
-#include "4_scene/scene.hpp"
+#include "5_scene/scene.hpp"
 
 namespace editor
 {
