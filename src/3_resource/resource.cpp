@@ -4,10 +4,9 @@
 
 namespace resource
 {
-    static std::vector<RenderTexture> renderTextures = { };
-    static std::vector<Mesh> meshes = { };
 
     /* INFO: RenderTexture */
+    static std::vector<RenderTexture> renderTextures = { };
 
     // set data
     RenderTexture_Handle SetRenderTexture(RenderTexture &texture)
@@ -19,13 +18,13 @@ namespace resource
     }
 
     // get data pointer
-    RenderTexture* GetRenderTexture(RenderTexture_Handle &handle)
+    const RenderTexture* const GetRenderTexture(RenderTexture_Handle &handle)
     {
         return &renderTextures.at(handle.index);
     };
 
     /* INFO: Mesh */
-
+    static std::vector<Mesh> meshes = { };
 
     // set data
     Mesh_Handle SetMesh(Mesh &mesh)
@@ -34,10 +33,69 @@ namespace resource
         return Mesh_Handle{(unsigned int)(meshes.size() - 1),0};
     }
 
-    Mesh* GetMesh(Mesh_Handle &handle)
+    // get
+    const Mesh* const GetMesh(Mesh_Handle &handle)
     {
         return &meshes.at(handle.index);
     };
+
+    /* INFO: Image */
+    static std::vector<Image> images = { };
+
+    // set data
+    Image_Handle SetImage(Image &image)
+    {
+        int index = 0;
+        for(auto &img : images)
+        {
+            if(img.pointer == NULL)
+            {
+                unsigned int generation = img.generation;
+
+                img = std::move(image);
+                return Image_Handle{(unsigned int)(index),generation};
+            }
+
+            index++;
+        }
+
+        images.push_back(std::move(image));
+        return Image_Handle{(unsigned int)(images.size() - 1),0};
+
+    }
+
+    const Image* const GetImage(Image_Handle &image)
+    {
+        if(image.index >= images.size())
+        {
+            SDL_Log("GetImage(): Invalid image handle index: %u",image.index);
+            SDL_Quit();
+        }
+
+        if(images.at(image.index).generation != image.generation)
+        {
+            SDL_Log("GetImage(): Invalid image handle generation: %u",image.generation);
+            return NULL;
+        }
+
+        return &images.at(image.index);
+    }
+
+
+    /* INFO: Texture2D for VRAM */
+
+    static std::vector<Texture2D> texture2ds = { };
+    Texture2D_Handle SetTexture2D(Texture2D &texture)
+    {
+        texture2ds.push_back(std::move(texture));
+        return Texture2D_Handle{(unsigned int)(texture2ds.size() - 1),0};
+    }
+
+
+    const Texture2D* const GetTexture2D(Texture2D_Handle &texture)
+    {
+        return &texture2ds.at(texture.index);
+    }
 
 
     // struct Model

@@ -15,6 +15,7 @@ namespace resource
 {
 
     /* INFO: RenderTexture  */
+
     // texture
     struct RenderTexture
     {
@@ -39,13 +40,12 @@ namespace resource
 
     using RenderTexture_Handle = core::Handle<RenderTexture>;
     RenderTexture_Handle SetRenderTexture(RenderTexture &texture);
-    RenderTexture* GetRenderTexture(RenderTexture_Handle &handle);
+    const RenderTexture* const GetRenderTexture(RenderTexture_Handle &handle);
 
 
 
 
     /* INFO: Mesh  */
-
 
 
     // vertex
@@ -69,15 +69,46 @@ namespace resource
 
     using Mesh_Handle = core::Handle<Mesh>;
     Mesh_Handle SetMesh(Mesh &mesh);
-    Mesh* GetMesh(Mesh_Handle &handle);
+    const Mesh* const GetMesh(Mesh_Handle &handle);
 
+    /* INFO: Image  */
 
-    /* INFO: Texture  */
+    struct Image
+    {
+        SDL_Surface* pointer = NULL;
+        glm::ivec2 size = glm::ivec2(0,0);
+        unsigned int channels = 0;
 
+        unsigned int bytes = 0;
+        unsigned int generation = 0;
+    };
 
+    using Image_Handle = core::Handle<Image>;
+    Image_Handle SetImage(Image &image);
+    const Image* const GetImage(Image_Handle &image);
 
+    /* INFO: Texture2D for VRAM */
+    struct Texture2D
+    {
+        SDL_GPUTexture* pointer = NULL;
+        glm::ivec2 size = glm::ivec2(0,0);
+        unsigned int channels = 0;
 
+        unsigned int bytes = 0;
+        unsigned int generation = 0;
+    };
+    using Texture2D_Handle = core::Handle<Texture2D>;
+    Texture2D_Handle SetTexture2D(Texture2D &texture);
+    const Texture2D* const GetTexture2D(Texture2D_Handle &texture);
 
+    /* INFO: Shader  */
+
+    struct Shader
+    {
+
+    };
+
+    using Shader_Handle = core::Handle<Shader>;
 
 
 

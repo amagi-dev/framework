@@ -78,10 +78,25 @@ namespace render
     resource::RenderTexture_Handle CreateRenderTexture_Shadow(const float size);
     void Release_RenderTexture(resource::RenderTexture_Handle &handle); // release RenderTexture
 
-
     // load mesh
     resource::Mesh_Handle LoadMesh(const char* const path);
     void Release_Mesh(resource::Mesh_Handle &handle);
+
+    /* INFO: load image */
+    resource::Image_Handle LoadImage(const char* const path);
+    void Release_Image(resource::Image_Handle &handle);
+
+    /* INFO: load Texture2D */
+    resource::Texture2D_Handle LoadTexture2D(const char* const path);
+    void Release_Image(resource::Texture2D_Handle &handle);
+
+
+    /* INFO: Upload image to VRAM */
+    resource::Texture2D_Handle UploadImage(resource::Image_Handle &handle);
+
+
+
+
 
 
     //

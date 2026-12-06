@@ -132,8 +132,8 @@ namespace render
 
     void Release_Mesh(resource::Mesh_Handle &handle)
     {
-        resource::GetMesh(handle)->vertices.clear();
-        resource::GetMesh(handle)->indices.clear();
+        resource::Mesh* mesh = (resource::Mesh*)resource::GetMesh(handle);
+        *mesh = resource::Mesh{ };
     }
 
 

@@ -1,4 +1,4 @@
-<mxfile host="app.diagrams.net" pages="3">
+<mxfile host="app.diagrams.net" pages="4">
   <diagram name="ページ-1" id="Vsge62XPMH29VsojSBg1">
     <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
@@ -118,6 +118,59 @@
         </mxCell>
         <mxCell id="IIeaki2vzwfs96LHXvb2-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=13;fontColor=#1B1F24;fillColor=#EEF4FF;" value="Handle" vertex="1">
           <mxGeometry height="60" width="120" x="254" y="49" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="4IU-cnwTnWZsYXQxzZcM" name="Resource">
+    <mxGraphModel dx="3014" dy="1364" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-14" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-10" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#006EAF;strokeWidth=1;arcSize=18;fontSize=34;fontColor=#ffffff;fillColor=#1ba1e2;fontStyle=1" value="RAM" vertex="1">
+          <mxGeometry height="81.48" width="135.68" x="70" y="59" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#005700;strokeWidth=1;arcSize=18;fontSize=34;fontColor=#ffffff;fillColor=#008a00;fontStyle=1" value="VRAM" vertex="1">
+          <mxGeometry height="81.48" width="135.68" x="70" y="256" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-6" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-11" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-23" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-4" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeWidth=1;arcSize=18;fontSize=34;fontStyle=1" value="Picture" vertex="1">
+          <mxGeometry height="81.48" width="135.68" x="-621" y="156.99999999999997" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#005700;strokeWidth=1;arcSize=18;fontSize=34;fontColor=#ffffff;fillColor=#008a00;fontStyle=1" value="VRAM" vertex="1">
+          <mxGeometry height="81.48" width="135.68" x="658" y="59" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-15" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-1" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-10" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="206" y="100" as="sourcePoint" />
+            <mxPoint x="637" y="97" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-10" parent="1" style="text;whiteSpace=wrap;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;fillColor=#d80073;fontColor=#ffffff;strokeColor=#A50040;" value="SDL_GPUTransferBuffer()" vertex="1">
+          <mxGeometry height="50" width="294" x="277" y="71.99000000000001" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-21" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-16" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-16" parent="1" style="text;whiteSpace=wrap;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;fillColor=#d80073;fontColor=#ffffff;strokeColor=#A50040;" value="IMG_Load()" vertex="1">
+          <mxGeometry height="50" width="157" x="-277" y="74.74000000000001" as="geometry" />
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-20" edge="1" parent="1" source="IK-Q9kHCS28UYJAjL-1M-4" style="edgeStyle=none;curved=1;rounded=0;curveGeometry=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" target="IK-Q9kHCS28UYJAjL-1M-11" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-617" y="297" as="sourcePoint" />
+            <mxPoint x="330" y="297" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IK-Q9kHCS28UYJAjL-1M-11" parent="1" style="text;whiteSpace=wrap;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;fillColor=#d80073;fontColor=#ffffff;strokeColor=#A50040;" value="IMG_LoadGPUTexture()" vertex="1">
+          <mxGeometry height="50" width="277" x="-282" y="271.74" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

@@ -1,9 +1,14 @@
-#include "4_systems/render.hpp"
 #include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
 #include "3_resource/resource.hpp"
+#include "4_systems/render.hpp"
+
 #include "imgui.h"
+
+#include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_surface.h>
+#include <SDL3_image/SDL_image.h>
 // #include "0_core/core.hpp"
 
 
@@ -44,7 +49,7 @@ namespace render
     void Release_RenderTexture(resource::RenderTexture_Handle &handle)
     {
         SDL_ReleaseGPUTexture(device,resource::GetRenderTexture(handle)->pointer);
-        resource::GetRenderTexture(handle)->pointer = NULL;
+        ((resource::RenderTexture*)resource::GetRenderTexture(handle))->pointer = NULL;
     }
 
     resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color)
@@ -112,6 +117,78 @@ namespace render
         resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Depth,size,1};
         return resource::SetRenderTexture(renderTexture);
     }
+
+    // laod
+    resource::Image_Handle LoadImage(const char* const path)
+    {
+        resource::Image image;
+        image.pointer = IMG_Load(path);
+        if (image.pointer == NULL)
+        {
+            SDL_Log("IMG_Load failed: %s", SDL_GetError());
+            SDL_Quit();
+        }
+
+        SDL_Surface *rgba = SDL_ConvertSurface(image.pointer,SDL_PIXELFORMAT_RGBA8888);
+
+        SDL_DestroySurface(image.pointer);
+        image.pointer = rgba;
+
+        if (rgba == NULL)
+        {
+            SDL_Log("SDL_ConvertSurface failed: %s", SDL_GetError());
+            SDL_Quit();
+        }
+
+        return resource::SetImage(image);
+    }
+
+    // release image
+    void Release_Image(resource::Image_Handle &handle)
+    {
+        resource::Image img = { };
+        resource::Image* image = (resource::Image*)resource::GetImage(handle);
+        SDL_DestroySurface(image->pointer);
+        image->pointer = NULL;
+        *image = img;
+    }
+
+    resource::Texture2D_Handle LoadTexture2D(const char* const path)
+    {
+        resource::Texture2D data;
+
+        SDL_GPUCommandBuffer *command = SDL_AcquireGPUCommandBuffer(device);
+        SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(command);
+
+        if (copyPass == NULL)
+        {
+            SDL_CancelGPUCommandBuffer(command);
+        }
+
+        data.pointer = IMG_LoadGPUTexture(device,copyPass,path,&data.size.x,&data.size.y);
+
+        SDL_EndGPUCopyPass(copyPass);
+        if (data.pointer == NULL)
+        {
+            SDL_CancelGPUCommandBuffer(command);
+        }
+
+        if(SDL_SubmitGPUCommandBuffer(command) == false)
+        {
+            SDL_Log("SDL_SubmitGPUCommandBuffer failed: %s", SDL_GetError());
+            SDL_Quit();
+        }
+
+        return resource::SetTexture2D(data);
+    }
+
+    void Release_Texture2D(resource::Texture2D_Handle &handle)
+    {
+        resource::Texture2D *tex = (resource::Texture2D*)resource::GetTexture2D(handle);
+        SDL_ReleaseGPUTexture(device,tex->pointer);
+        tex->pointer = NULL;
+    }
+
 
 /*
     core::Handle<core::RenderTexture_Shadow> CreateRenderTexture_Shadow(const float size)
@@ -576,6 +653,8 @@ namespace render
 //
 //
 //
+
+// front buffer swap
 void Swapchain::Present()
 {
 
@@ -612,10 +691,9 @@ void Swapchain::Present()
     if (ImGui::GetDrawData()->DisplaySize.x > (float)w) ImGui::GetDrawData()->DisplaySize.x = (float)w;
     if (ImGui::GetDrawData()->DisplaySize.y > (float)h) ImGui::GetDrawData()->DisplaySize.y = (float)h;
 
+    /*  NOTE: IMGUI */
     ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer);
     renderPass = SDL_BeginGPURenderPass(buffer,&targetInfo,1,nullptr);
-    // SDL_SetGPUViewport(renderPass,&viewport);
-
     ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
 
 
