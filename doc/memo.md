@@ -11,4 +11,8 @@ resourceレイヤーでHandleを生成する
 
 
 
+## about the Model
 
+- textures
+- Meshes
+- materials

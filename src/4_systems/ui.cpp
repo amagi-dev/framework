@@ -21,8 +21,8 @@ namespace ui
         io.Fonts->AddFontFromFileTTF("assets/fonts/nerdfont.ttf",fontSize);
 
         ImGui_ImplSDLGPU3_InitInfo info = { 0 };
-        info.Device = render::GetDevice();
-        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(render::GetDevice(),platform::GetWindow());
+        info.Device = (SDL_GPUDevice*)render::GetDevice();
+        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat((SDL_GPUDevice*)render::GetDevice(),platform::GetWindow());
 
         ImGui_ImplSDLGPU3_Init(&info);
     }

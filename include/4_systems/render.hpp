@@ -20,21 +20,6 @@
 namespace render
 {
 
-    // vertex
-    struct Vertex
-    {
-        glm::vec3 position;
-        glm::vec3 normal;
-        glm::vec2 uv;
-    };
-
-    // mesh
-    struct Mesh
-    {
-        std::vector<Vertex> vertices;
-        std::vector<unsigned int> indices;
-    };
-
     struct UniformBuffer
     {
         void* vertexData = NULL;
@@ -84,22 +69,21 @@ namespace render
         SDL_GPUGraphicsPipeline *program = NULL;
     };
 
+    const SDL_GPUDevice* GetDevice();       // get device
+    void Initialize();                      // initialize SDL3 GPU device
 
-    using RenderTexture_Handle = core::Handle<resource::RenderTexture>;
+    // create render texture
+    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
+    resource::RenderTexture_Handle CreateRenderTexture_Depth(const glm::vec2 &size);
+    resource::RenderTexture_Handle CreateRenderTexture_Shadow(const float size);
+    void Release_RenderTexture(resource::RenderTexture_Handle &handle); // release RenderTexture
 
-    SDL_GPUDevice* GetDevice();
 
-    void Initialize();   // initialize SDL3 GPU device
+    // load mesh
+    resource::Mesh_Handle LoadMesh(const char* const path);
+    void Release_Mesh(resource::Mesh_Handle &handle);
 
-    // glm::ivec2 GetRenderTexture_ColorSize(const core::Handle<core::RenderTexture_Color> &handle);
 
-    // void Release_RenderTexture(const core::Handle<core::RenderTexture_Color> &handle);
-    // void RecreateRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size,const glm::vec4 color);
-
-    // render texture
-    core::Handle<resource::RenderTexture> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
-    core::Handle<resource::RenderTexture> CreateRenderTexture_Depth(const glm::vec2 &size);
-    core::Handle<resource::RenderTexture>  CreateRenderTexture_Shadow(const float size);
     //
     // SDL_GPUTexture const* GetRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle);
     //
@@ -147,18 +131,19 @@ namespace render
     //
     //
     //
-    //
-    // class Swapchain
-    // {
-    // public:
-    //     static void Clear();
-    //     static void Present();
-    //
-    //
-    // private:
-    //
-    // };
-    //
+
+    class Swapchain
+    {
+    public:
+        static void Clear();
+        static void Present();
+
+
+    private:
+
+    };
+
+//
     // void Release();
     //
 

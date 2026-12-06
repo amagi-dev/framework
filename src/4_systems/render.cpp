@@ -1,6 +1,7 @@
 #include "4_systems/render.hpp"
 #include "0_core/core.hpp"
 #include "1_platform/platform.hpp"
+#include "3_resource/resource.hpp"
 #include "imgui.h"
 #include <SDL3/SDL_gpu.h>
 // #include "0_core/core.hpp"
@@ -19,10 +20,12 @@ namespace render
 //
     static SDL_GPUDevice* device = NULL;
 
-    SDL_GPUDevice* GetDevice()
+    const SDL_GPUDevice* GetDevice()
     {
         return device;
     }
+
+
     //
     // void Release_RenderTexture(const core::Handle<core::RenderTexture_Color> &handle)
     // {
@@ -36,137 +39,117 @@ namespace render
     // }
 //
 //     static std::vector<core::Handle<Texture>> renderTextures;   // handle list
+
+
+    void Release_RenderTexture(resource::RenderTexture_Handle &handle)
+    {
+        SDL_ReleaseGPUTexture(device,resource::GetRenderTexture(handle)->pointer);
+        resource::GetRenderTexture(handle)->pointer = NULL;
+    }
+
+    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color)
+    {
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUColorTargetInfo colorTargetInfo = {};
+        SDL_zero(colorTargetInfo);
+        SDL_zero(info);
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;     // 16 bit float RGBA
+        info.width = size.x;                                        // size width
+        info.height = size.y;                                       // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        colorTargetInfo.texture = texture;                                          // target is color texture
+        colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // clear color
+        colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // begin clear
+        colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // save result at end
+
+        resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Color,size,4};
+        return resource::SetRenderTexture(renderTexture);
+    }
+
+
+
+    resource::RenderTexture_Handle CreateRenderTexture_Depth(const glm::vec2 &size)
+    {
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUDepthStencilTargetInfo depthInfo = {};
+        SDL_zero(depthInfo);
+        SDL_zero(info);
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
+        info.width = size.x;                            // size width
+        info.height = size.y;                           // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        depthInfo.texture = texture;                    // depth texture
+        depthInfo.clear_depth = 1.0f;                   // clear depth value
+        depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+        depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
+
+        resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Depth,size,1};
+        return resource::SetRenderTexture(renderTexture);
+    }
+
+/*
+    core::Handle<core::RenderTexture_Shadow> CreateRenderTexture_Shadow(const float size)
+    {
+        SDL_GPUTexture* texture = NULL;
+        SDL_GPUTextureCreateInfo info = {};
+        SDL_GPUDepthStencilTargetInfo depthInfo = {};
+        SDL_zero(depthInfo);
+        SDL_zero(info);
+
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
+        info.width = size;                              // size width
+        info.height = size;                             // size height
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+
+        texture = SDL_CreateGPUTexture(device,&info);
+        if(texture == NULL)
+        {
+            SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
+            SDL_Quit();
+        }
+
+        depthInfo.texture = texture;                    // depth texture
+        depthInfo.clear_depth = 1.0f;                   // clear depth value
+        depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+        depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
+
+        renderTextureShadows.emplace_back(RenderTexture_Shadow{texture,size});
+        return core::Handle<core::RenderTexture_Shadow>(renderTextureShadows.size() - 1);
+    }
+
+*/
 //
-//     core::Handle<Texture> CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 color)
-//     {
-//         SDL_GPUTexture* texture = NULL;
-//         SDL_GPUTextureCreateInfo info = {};
-//         SDL_GPUColorTargetInfo colorTargetInfo = {};
-//         SDL_zero(colorTargetInfo);
-//         SDL_zero(info);
-//
-//         info.type = SDL_GPU_TEXTURETYPE_2D;
-//         info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;     // 16 bit float RGBA
-//         info.width = size.x;                                        // size width
-//         info.height = size.y;                                       // size height
-//         info.layer_count_or_depth = 1;
-//         info.num_levels = 1;
-//         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-//
-//         texture = SDL_CreateGPUTexture(device,&info);
-//         if(texture == NULL)
-//         {
-//             SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         colorTargetInfo.texture = texture;                                          // target is color texture
-//         colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // clear color
-//         colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // begin clear
-//         colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // save result at end
-//
-//         renderTextures.emplace_back(core::Handle<Texture>());
-//     }
 //
 //
-//
-//     void RecreateRenderTexture_Color(const core::Handle<core::RenderTexture_Color> &handle,const glm::ivec2 size,const glm::vec4 color)
-//     {
-//
-//         SDL_GPUTexture* texture = NULL;
-//         SDL_GPUTextureCreateInfo info = {};
-//         SDL_GPUColorTargetInfo colorTargetInfo = {};
-//         SDL_zero(colorTargetInfo);
-//         SDL_zero(info);
-//
-//         info.type = SDL_GPU_TEXTURETYPE_2D;
-//         info.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;     // 16 bit float RGBA
-//         info.width = size.x;                                        // size width
-//         info.height = size.y;                                       // size height
-//         info.layer_count_or_depth = 1;
-//         info.num_levels = 1;
-//         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-//
-//         texture = SDL_CreateGPUTexture(device,&info);
-//         if(texture == NULL)
-//         {
-//             SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         colorTargetInfo.texture = texture;                                          // カラーターゲットテクスチャを指定
-//         colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // 黒背景
-//         colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // 開始時にクリア
-//         colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // 終了時に結果を保存
-//
-//         renderTextureColors.at(handle.getId()).clearColor = color;
-//         renderTextureColors.at(handle.getId()).texture = texture;
-//         renderTextureColors.at(handle.getId()).size = size;
-//     }
-//
-//     core::Handle<core::RenderTexture_Depth> CreateRenderTexture_Depth(const glm::vec2 &size)
-//     {
-//         SDL_GPUTexture* texture = NULL;
-//         SDL_GPUTextureCreateInfo info = {};
-//         SDL_GPUDepthStencilTargetInfo depthInfo = {};
-//         SDL_zero(depthInfo);
-//         SDL_zero(info);
-//
-//         info.type = SDL_GPU_TEXTURETYPE_2D;
-//         info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
-//         info.width = size.x;                            // size width
-//         info.height = size.y;                           // size height
-//         info.layer_count_or_depth = 1;
-//         info.num_levels = 1;
-//         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-//
-//         texture = SDL_CreateGPUTexture(device,&info);
-//         if(texture == NULL)
-//         {
-//             SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         depthInfo.texture = texture;                    // depth texture
-//         depthInfo.clear_depth = 1.0f;                   // clear depth value
-//         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-//         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
-//
-//         renderTextureDepths.emplace_back(RenderTexture_Depth{texture,size});
-//         return core::Handle<core::RenderTexture_Depth>(renderTextureDepths.size() - 1);
-//     }
-//
-//     core::Handle<core::RenderTexture_Shadow> CreateRenderTexture_Shadow(const float size)
-//     {
-//         SDL_GPUTexture* texture = NULL;
-//         SDL_GPUTextureCreateInfo info = {};
-//         SDL_GPUDepthStencilTargetInfo depthInfo = {};
-//         SDL_zero(depthInfo);
-//         SDL_zero(info);
-//
-//         info.type = SDL_GPU_TEXTURETYPE_2D;
-//         info.format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;  // 32 bit float
-//         info.width = size;                              // size width
-//         info.height = size;                             // size height
-//         info.layer_count_or_depth = 1;
-//         info.num_levels = 1;
-//         info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-//
-//         texture = SDL_CreateGPUTexture(device,&info);
-//         if(texture == NULL)
-//         {
-//             SDL_Log("CreateRenderTexture_Depth(): %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//
-//         depthInfo.texture = texture;                    // depth texture
-//         depthInfo.clear_depth = 1.0f;                   // clear depth value
-//         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-//         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
-//
-//         renderTextureShadows.emplace_back(RenderTexture_Shadow{texture,size});
-//         return core::Handle<core::RenderTexture_Shadow>(renderTextureShadows.size() - 1);
-//     }
 //
 //
 //     SDL_GPUShader *const CompileShader(SDL_ShaderCross_GraphicsShaderMetadata *const metadata_out,const std::string &source,const core::ShaderStage stage)
@@ -593,56 +576,56 @@ namespace render
 //
 //
 //
-//     void Swapchain::Present()
-//     {
-//
-//         SDL_GPURenderPass* renderPass;
-//         SDL_GPUCommandBuffer *buffer;
-//
-//
-//         buffer = SDL_AcquireGPUCommandBuffer(device);
-//
-//         Uint32 w = 0;
-//         Uint32 h = 0;
-//         SDL_GPUTexture *swapchainTexture = nullptr;
-//
-//         if(SDL_WaitAndAcquireGPUSwapchainTexture(buffer,platform::GetWindow(),&swapchainTexture,&w,&h) == false)
-//         {
-//             SDL_SubmitGPUCommandBuffer(buffer);
-//             return;
-//         }
-//
-//         int width;
-//         int height;
-//         SDL_GetWindowSizeInPixels(platform::GetWindow(),&width,&height);
-//
-//         // std::cout<<"Swapchain size: "<<w<<"x"<<h<<std::endl;    // NOTE:
-//         // std::cout<<"Swapchain size: "<<width<<"x"<<height<<std::endl;
-//
-//         SDL_GPUColorTargetInfo targetInfo = {};
-//         SDL_zero(targetInfo);
-//         targetInfo.texture = swapchainTexture;
-//         targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-//         targetInfo.store_op = SDL_GPU_STOREOP_STORE;
-//         targetInfo.clear_color = (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f };
-//
-//         if (ImGui::GetDrawData()->DisplaySize.x > (float)w) ImGui::GetDrawData()->DisplaySize.x = (float)w;
-//         if (ImGui::GetDrawData()->DisplaySize.y > (float)h) ImGui::GetDrawData()->DisplaySize.y = (float)h;
-//
-//         ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer);
-//         renderPass = SDL_BeginGPURenderPass(buffer,&targetInfo,1,nullptr);
-//         // SDL_SetGPUViewport(renderPass,&viewport);
-//
-//         ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
-//
-//
-//         SDL_EndGPURenderPass(renderPass);
-//         if(SDL_SubmitGPUCommandBuffer(buffer) == false)
-//         {
-//             SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
-//             SDL_Quit();
-//         }
-//     }
+void Swapchain::Present()
+{
+
+    SDL_GPURenderPass* renderPass;
+    SDL_GPUCommandBuffer *buffer;
+
+
+    buffer = SDL_AcquireGPUCommandBuffer(device);
+
+    Uint32 w = 0;
+    Uint32 h = 0;
+    SDL_GPUTexture *swapchainTexture = nullptr;
+
+    if(SDL_WaitAndAcquireGPUSwapchainTexture(buffer,platform::GetWindow(),&swapchainTexture,&w,&h) == false)
+    {
+        SDL_SubmitGPUCommandBuffer(buffer);
+        return;
+    }
+
+    int width;
+    int height;
+    SDL_GetWindowSizeInPixels(platform::GetWindow(),&width,&height);
+
+    // std::cout<<"Swapchain size: "<<w<<"x"<<h<<std::endl;    // NOTE:
+    // std::cout<<"Swapchain size: "<<width<<"x"<<height<<std::endl;
+
+    SDL_GPUColorTargetInfo targetInfo = {};
+    SDL_zero(targetInfo);
+    targetInfo.texture = swapchainTexture;
+    targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
+    targetInfo.store_op = SDL_GPU_STOREOP_STORE;
+    targetInfo.clear_color = (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f };
+
+    if (ImGui::GetDrawData()->DisplaySize.x > (float)w) ImGui::GetDrawData()->DisplaySize.x = (float)w;
+    if (ImGui::GetDrawData()->DisplaySize.y > (float)h) ImGui::GetDrawData()->DisplaySize.y = (float)h;
+
+    ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),buffer);
+    renderPass = SDL_BeginGPURenderPass(buffer,&targetInfo,1,nullptr);
+    // SDL_SetGPUViewport(renderPass,&viewport);
+
+    ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
+
+
+    SDL_EndGPURenderPass(renderPass);
+    if(SDL_SubmitGPUCommandBuffer(buffer) == false)
+    {
+        SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
+        SDL_Quit();
+    }
+}
 //
 //
 //     void CommandBuffer::Clear(const core::Handle<core::RenderTexture_Color> &renderColor,const core::Handle<core::RenderTexture_Depth> &renderDepth,const core::Handle<core::Pipeline> &pipeline)
@@ -715,42 +698,42 @@ namespace render
 //         ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),buffer,renderPass);
 //     }
 //
-//     void Initialize()
-//     {
-//         device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC,true,NULL);
-//
-//         if (device == NULL)
-//         {
-//             SDL_Log("GPU Device creation failed: %s",SDL_GetError());
-//             SDL_DestroyWindow(platform::GetWindow());
-//             SDL_Quit();
-//         }
-//
-//         if(SDL_ClaimWindowForGPUDevice(device,platform::GetWindow()) == false)
-//         {
-//             SDL_Log("Claim window failed: %s",SDL_GetError());
-//
-//             SDL_DestroyGPUDevice(device);
-//             SDL_DestroyWindow(platform::GetWindow());
-//             SDL_Quit();
-//         }
-//
-//         if (SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084) == true)
-//         {
-//             SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
-//         }
-//         else if(SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR) == true)
-//         {
-//             SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
-//         }
-//         else
-//         {
-//             SDL_Log("Swapchain composition not supported: %s",SDL_GetError());
-//             SDL_DestroyGPUDevice(device);
-//             SDL_DestroyWindow(platform::GetWindow());
-//             SDL_Quit();
-//         }
-//     }
+    void Initialize()
+    {
+        device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC,true,NULL);
+
+        if (device == NULL)
+        {
+            SDL_Log("GPU Device creation failed: %s",SDL_GetError());
+            SDL_DestroyWindow(platform::GetWindow());
+            SDL_Quit();
+        }
+
+        if(SDL_ClaimWindowForGPUDevice(device,platform::GetWindow()) == false)
+        {
+            SDL_Log("Claim window failed: %s",SDL_GetError());
+
+            SDL_DestroyGPUDevice(device);
+            SDL_DestroyWindow(platform::GetWindow());
+            SDL_Quit();
+        }
+
+        if (SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084) == true)
+        {
+            SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+        }
+        else if(SDL_WindowSupportsGPUSwapchainComposition(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR) == true)
+        {
+            SDL_SetGPUSwapchainParameters(device,platform::GetWindow(),SDL_GPU_SWAPCHAINCOMPOSITION_SDR,SDL_GPUPresentMode::SDL_GPU_PRESENTMODE_IMMEDIATE);
+        }
+        else
+        {
+            SDL_Log("Swapchain composition not supported: %s",SDL_GetError());
+            SDL_DestroyGPUDevice(device);
+            SDL_DestroyWindow(platform::GetWindow());
+            SDL_Quit();
+        }
+    }
 //
 //     /*
 //      * # Record Command

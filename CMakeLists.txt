@@ -53,6 +53,7 @@ set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/3_resource/resource.cpp"
 
     "${EXE_SOURCE_PATH}/4_systems/render.cpp"
+    "${EXE_SOURCE_PATH}/4_systems/mesh.cpp"
     "${EXE_SOURCE_PATH}/4_systems/physics.cpp"
     "${EXE_SOURCE_PATH}/4_systems/ui.cpp"
 
@@ -97,7 +98,7 @@ target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-cpp")
 target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-core")
 
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
-#target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
+target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
 target_link_libraries(${EXE_NAME} PRIVATE "assimp")
 target_link_libraries(${EXE_NAME} PRIVATE "box3d")
 
