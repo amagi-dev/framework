@@ -28,7 +28,6 @@ namespace ui
     }
 
 
-
     void NewFrame()
     {
         ImGui_ImplSDLGPU3_NewFrame();
@@ -36,9 +35,6 @@ namespace ui
         ImGui::NewFrame();
         ImGui::DockSpaceOverViewport(0,ImGui::GetMainViewport());
     }
-
-
-
 
     void EndFrame()
     {

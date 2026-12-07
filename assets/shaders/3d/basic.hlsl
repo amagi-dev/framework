@@ -23,7 +23,7 @@ cbuffer UniformFragment : register(b0, space3)
 };
 
 [shader("vertex")]
-VS_OUTPUT Vertex_Main(VS_INPUT input)
+VS_OUTPUT vertex_main(VS_INPUT input)
 {
     float4 vertexPosition = float4(input.position,1.0);
     float4 worldPosition = mul(modelMatrix,vertexPosition);
@@ -37,7 +37,7 @@ VS_OUTPUT Vertex_Main(VS_INPUT input)
 }
 
 [shader("pixel")]
-float4 Fragment_Main(VS_OUTPUT input) : SV_Target
+float4 pixel_main(VS_OUTPUT input) : SV_Target
 {
     //float4 fragColor = float4(1,1,1,1.0); // Set alpha to 1.0 (fully opaque)
     //

@@ -93,18 +93,26 @@ target_precompile_headers(${EXE_NAME} PRIVATE
     <memory>
 )
 
+# shader
 target_link_libraries(${EXE_NAME} PRIVATE "SDL3_shadercross")
 target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-cpp")
 target_link_libraries(${EXE_NAME} PRIVATE "spirv-cross-core")
 
-target_link_libraries(${EXE_NAME} PRIVATE "SDL3")
-target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image")
-target_link_libraries(${EXE_NAME} PRIVATE "assimp")
-target_link_libraries(${EXE_NAME} PRIVATE "box3d")
+# SDL3
+target_link_libraries(${EXE_NAME} PRIVATE "SDL3")       # SDL3
+target_link_libraries(${EXE_NAME} PRIVATE "SDL3_image") # SDL3 image
 
+# other
+target_link_libraries(${EXE_NAME} PRIVATE "assimp")     # bone animation
+target_link_libraries(${EXE_NAME} PRIVATE "box3d")      # physics
+
+# required
 target_link_libraries(${EXE_NAME} PRIVATE "GL")
 target_link_libraries(${EXE_NAME} PRIVATE "m")
 target_link_libraries(${EXE_NAME} PRIVATE "pthread")
 target_link_libraries(${EXE_NAME} PRIVATE "dl")
 target_link_libraries(${EXE_NAME} PRIVATE "rt")
+
+# Display server
 target_link_libraries(${EXE_NAME} PRIVATE "X11")
+target_link_libraries(${EXE_NAME} PRIVATE "wayland-client")

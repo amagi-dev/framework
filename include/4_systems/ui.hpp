@@ -7,9 +7,6 @@ namespace ui
     void Initialize();
     void NewFrame();
     void EndFrame();
-
-
-
 }
 
 

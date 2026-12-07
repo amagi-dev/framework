@@ -10,25 +10,6 @@
 
 namespace render
 {
-    // resource::Mesh_Handle LoadMesh(const char* const path)
-    // {
-    //
-    //     size_t size = 0;
-    //     const char* data = (const char*)SDL_LoadFile(path,&size);
-    //
-    //     if(size == 0)
-    //     {
-    //         SDL_Log("LoadFile(): Failed to load file: %s : file path : %s",SDL_GetError(),path);
-    //         SDL_Quit();
-    //     }
-    //
-    //
-    //
-    //
-    //
-    //
-    // }
-    //
 
     void BuildMesh(resource::Mesh *const mesh_out,const aiMesh& mesh)
     {

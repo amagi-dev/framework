@@ -65,8 +65,8 @@ namespace core
     template<typename T>
     struct Handle
     {
-        unsigned int generation;    // generation level
         unsigned int index;         // index number
+        unsigned int generation;    // generation level
     };
 
 

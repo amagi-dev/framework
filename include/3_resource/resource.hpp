@@ -40,13 +40,12 @@ namespace resource
 
     using RenderTexture_Handle = core::Handle<RenderTexture>;
     RenderTexture_Handle SetRenderTexture(RenderTexture &texture);
-    const RenderTexture* const GetRenderTexture(RenderTexture_Handle &handle);
+    const RenderTexture* const GetRenderTexture(const RenderTexture_Handle &handle);
 
 
 
 
     /* INFO: Mesh  */
-
 
     // vertex
     struct Vertex
@@ -70,6 +69,27 @@ namespace resource
     using Mesh_Handle = core::Handle<Mesh>;
     Mesh_Handle SetMesh(Mesh &mesh);
     const Mesh* const GetMesh(Mesh_Handle &handle);
+
+
+    /* INFO: Mesh in VRAM  */
+    struct MeshBuffer
+    {
+        SDL_GPUBuffer *vertex = NULL;
+        SDL_GPUBuffer *index = NULL;
+        unsigned int indexCount = 0;
+
+
+        unsigned int generation = 0;
+    };
+
+    using MeshBuffer_Handle = core::Handle<MeshBuffer>;
+    MeshBuffer_Handle SetMeshBuffer(MeshBuffer &mesh);
+    const MeshBuffer* const GetMeshBuffer(MeshBuffer_Handle &handle);
+
+
+
+
+
 
     /* INFO: Image  */
 
@@ -102,13 +122,74 @@ namespace resource
     const Texture2D* const GetTexture2D(Texture2D_Handle &texture);
 
     /* INFO: Shader  */
+    enum class StageType
+    {
+        Vertex,
+        Fragment,
 
+        None,
+    };
+
+    // Compiled data
     struct Shader
     {
-
+        SDL_GPUShader* pointer = NULL;
+        SDL_ShaderCross_GraphicsShaderMetadata medata = { };
+        StageType stage = StageType::None;
+        std::string path;
     };
 
     using Shader_Handle = core::Handle<Shader>;
+    Shader_Handle SetShader(Shader &shader);
+    const Shader* const GetShader(Shader_Handle &handle);
+
+
+    /* INFO: Pipeline about  */
+
+    enum class CullMode
+    {
+        Front,
+        Back,
+        None,
+    };
+
+    struct Pipeline
+    {
+        const SDL_GPUGraphicsPipeline* const pointer = NULL;
+        CullMode cullMode = CullMode::Back;
+        bool canDepthTest = true;
+        bool canDepthWrite = true;
+    };
+
+    using Pipeline_Handle = core::Handle<Pipeline>;
+    Pipeline_Handle SetPipeline(Pipeline &data);
+    const Pipeline* const GetPipeline(const Pipeline_Handle &handle);
+
+    // uniform buffer
+    struct UniformBuffer
+    {
+        void* vertexData = NULL;
+        size_t vertexSize = 0;
+
+        void* fragmentData = NULL;
+        size_t fragmentSize = 0;
+
+    };
+
+
+    struct UniformVertex
+    {
+        glm::mat4 modelMatrix;
+        glm::mat4 viewProjection;
+    };
+
+
+    struct Model
+    {
+        SDL_GPUBuffer *vertex = NULL;
+        SDL_GPUBuffer *index = NULL;
+        unsigned int indexCount = 0;
+    };
 
 
 

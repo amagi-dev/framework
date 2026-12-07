@@ -18,7 +18,7 @@ namespace resource
     }
 
     // get data pointer
-    const RenderTexture* const GetRenderTexture(RenderTexture_Handle &handle)
+    const RenderTexture* const GetRenderTexture(const RenderTexture_Handle &handle)
     {
         return &renderTextures.at(handle.index);
     };
@@ -26,7 +26,7 @@ namespace resource
     /* INFO: Mesh */
     static std::vector<Mesh> meshes = { };
 
-    // set data
+    // set
     Mesh_Handle SetMesh(Mesh &mesh)
     {
         meshes.push_back(std::move(mesh));
@@ -38,6 +38,24 @@ namespace resource
     {
         return &meshes.at(handle.index);
     };
+
+
+    /* INFO: Mesh in VRAM */
+    static std::vector<MeshBuffer> mesheBuffer = { };
+
+    // set
+    resource::MeshBuffer_Handle SetMeshBuffer(MeshBuffer &mesh)
+    {
+        mesheBuffer.push_back(std::move(mesh));
+        return MeshBuffer_Handle{(unsigned int)(mesheBuffer.size() - 1),0};
+    }
+
+    const MeshBuffer* const GetMeshBuffer(MeshBuffer_Handle &handle)
+    {
+        return &mesheBuffer.at(handle.index);
+    }
+
+
 
     /* INFO: Image */
     static std::vector<Image> images = { };
@@ -96,6 +114,44 @@ namespace resource
     {
         return &texture2ds.at(texture.index);
     }
+
+
+    /* INFO: Shader about */
+
+    static std::vector<Shader> shaders = { };
+
+    // set
+    Shader_Handle SetShader(Shader &shader)
+    {
+        shaders.push_back(std::move(shader));
+        return Shader_Handle{(unsigned int)(shaders.size() - 1),0};
+
+    }
+
+    // get
+    const Shader* const GetShader(Shader_Handle &handle)
+    {
+        return &shaders.at(handle.index);
+    }
+
+    /* INFO: Pipeline about */
+    static std::vector<Pipeline> pipelines = { };
+
+    // set
+    Pipeline_Handle SetPipeline(Pipeline &data)
+    {
+        pipelines.push_back(std::move(data));
+        return Pipeline_Handle{(unsigned int)(pipelines.size() - 1),0};
+    }
+
+    // get
+    const Pipeline* const GetPipeline(const Pipeline_Handle &handle)
+    {
+        return &pipelines.at(handle.index);
+    }
+
+
+
 
 
     // struct Model

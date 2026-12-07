@@ -13,39 +13,33 @@ int main()
     render::Initialize();
     ui::Initialize();
 
-    resource::Image_Handle image = render::LoadImage("assets/textures/grass.png");
-    std::cout<<resource::GetImage(image)->pointer<<std::endl;
-    // render::Release_Image(image);
-    // std::cout<<resource::GetImage(image)->pointer<<std::endl;
+    resource::Shader_Handle vertex = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Vertex);
+    resource::Shader_Handle fragment = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Fragment);
 
+    resource::Pipeline_Handle pipeline = render::CreatePipeline(vertex,fragment,true,true,resource::CullMode::Back);
 
-    resource::Texture2D_Handle texture = render::LoadTexture2D("assets/textures/grass.png");
+    resource::Mesh_Handle mesh = render::LoadMesh("assets/models/cube.gltf");
+    resource::MeshBuffer_Handle meshBuffer = render::Upload_Mesh(mesh); // upload VRAM
 
+    render::Release_Mesh(mesh); // release CPU mesh
 
-
-
-
-    // resource::RenderTexture_Handle h = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
-    // std::cout<<resource::GetRenderTexture(h)->pointer<<std::endl;
-    // render::Release_RenderTexture(h);
-    // std::cout<<resource::GetRenderTexture(h)->pointer<<std::endl;
-
-    //
-    // resource::Mesh_Handle mesh = render::LoadMesh("assets/models/cube.gltf");
-    //
-    // for(auto m : resource::GetMesh(mesh)->vertices)
-    // {
-    //     std::cout<<m.position.x <<" , "<<m.position.y <<" , "<< m.position.z<<std::endl;
-    // }
-    //
+    resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
+    resource::RenderTexture_Handle renderDepth = render::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
     while(platform::ShouldClose() == false)
     {
+        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.5f));
+
+        commandBuffer.Submit();
+
+
 
         // INFO: UI
         ui::NewFrame();
         {
             editor::MenuBar::Render();
+
+            // FUTURE: scene view
         }
         ui::EndFrame();
 
