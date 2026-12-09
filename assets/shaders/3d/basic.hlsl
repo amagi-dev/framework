@@ -5,6 +5,8 @@ struct VS_INPUT
     float2 uv       : TEXCOORD0;
 };
 
+
+// output from vertex stage
 struct VS_OUTPUT
 {
     float4 position : SV_Position;

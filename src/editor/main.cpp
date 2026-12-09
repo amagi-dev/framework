@@ -10,8 +10,10 @@ int main()
 {
     // initialize
     platform::Initialize(glm::ivec2(core::windowWidth,core::windowHeight),"SDL3 GPU Test"); // ploatform
-    render::Initialize();
-    ui::Initialize();
+    render::Initialize();                                                                   // render
+    ui::Initialize();                                                                       // UI
+
+
 
     resource::Shader_Handle vertex = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Vertex);
     resource::Shader_Handle fragment = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Fragment);
@@ -26,13 +28,17 @@ int main()
     resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
     resource::RenderTexture_Handle renderDepth = render::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
+
+
+
+
     while(platform::ShouldClose() == false)
     {
-        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.5f));
+        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.5f)); // generate command buffer
+
+        commandBuffer.Record(meshBuffer,pipeline); // record command buffer
 
         commandBuffer.Submit();
-
-
 
         // INFO: UI
         ui::NewFrame();
@@ -40,6 +46,7 @@ int main()
             editor::MenuBar::Render();
 
             // FUTURE: scene view
+            editor::SceneView::Render(renderColor);
         }
         ui::EndFrame();
 

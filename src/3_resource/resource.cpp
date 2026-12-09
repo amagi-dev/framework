@@ -50,7 +50,7 @@ namespace resource
         return MeshBuffer_Handle{(unsigned int)(mesheBuffer.size() - 1),0};
     }
 
-    const MeshBuffer* const GetMeshBuffer(MeshBuffer_Handle &handle)
+    MeshBuffer* GetMeshBuffer(MeshBuffer_Handle &handle)
     {
         return &mesheBuffer.at(handle.index);
     }

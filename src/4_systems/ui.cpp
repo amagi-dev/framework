@@ -13,25 +13,28 @@ namespace ui
         ImGuiIO& io = ImGui::GetIO();
         ImGui_ImplSDL3_InitForSDLGPU(platform::GetWindow());
 
+        // font
         io.FontGlobalScale = 2.0f;
         const float fontSize = 22.0f;
-        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-
+        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;   // docking enable
         ImGui::GetStyle().Alpha = 1.0f;
         io.Fonts->AddFontFromFileTTF("assets/fonts/nerdfont.ttf",fontSize);
 
+
+        // connect ImGui with SDL3 GPU
         ImGui_ImplSDLGPU3_InitInfo info = { 0 };
         info.Device = (SDL_GPUDevice*)render::GetDevice();
-        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat((SDL_GPUDevice*)render::GetDevice(),platform::GetWindow());
-
+        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat((SDL_GPUDevice*)render::GetDevice(),platform::GetWindow()); // format only
         ImGui_ImplSDLGPU3_Init(&info);
     }
 
 
     void NewFrame()
     {
+        // both are necessary.
         ImGui_ImplSDLGPU3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
+
         ImGui::NewFrame();
         ImGui::DockSpaceOverViewport(0,ImGui::GetMainViewport());
     }

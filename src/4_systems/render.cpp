@@ -1,4 +1,5 @@
 #include "0_core/core.hpp"
+#include "0_core/math.hpp"
 #include "1_platform/platform.hpp"
 #include "3_resource/resource.hpp"
 #include "4_systems/render.hpp"
@@ -407,7 +408,7 @@ namespace render
         pipelineInfo.depth_stencil_state.enable_stencil_test = false;                       // Disable stencil test
         pipelineInfo.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;               // Depth comparison operation
 
-        const SDL_GPUGraphicsPipeline *const pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipelineInfo);
+        SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device,&pipelineInfo);
         if(pipeline == NULL)
         {
             SDL_Log("CreatePipeline(): %s", SDL_GetError());
@@ -599,7 +600,10 @@ namespace render
             SDL_ReleaseGPUTransferBuffer(device,transferBuffer);
         }
 
-        resource::MeshBuffer meshBuffer = {vertexBuffer,indexBuffer,((unsigned int)resource::GetMesh(handle)->indices.size()),0};
+        SDL_GPUBufferBinding vertexInfo = {vertexBuffer,0};
+        SDL_GPUBufferBinding indexInfo = {indexBuffer,0};
+
+        resource::MeshBuffer meshBuffer = {vertexBuffer,indexBuffer,((unsigned int)resource::GetMesh(handle)->vertices.size()),vertexInfo,indexInfo,0};
         return resource::SetMeshBuffer(meshBuffer);
     }
 
@@ -627,17 +631,20 @@ namespace render
         targetInfo.texture = swapchainTexture;                              // set swapchain texture
         targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                          // startup to clear
         targetInfo.store_op = SDL_GPU_STOREOP_STORE;                        // save to exit
-        targetInfo.clear_color = (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f };    // clear color
+        targetInfo.clear_color = (SDL_FColor){ 1.0f, 0.0f, 0.0f, 1.0f };    // clear color
 
-        /* INFO: IMGUI */
-        // if (ImGui::GetDrawData()->DisplaySize.x > (float)w) ImGui::GetDrawData()->DisplaySize.x = (float)w;
-        // if (ImGui::GetDrawData()->DisplaySize.y > (float)h) ImGui::GetDrawData()->DisplaySize.y = (float)h;
+        // INFO: IMGUI
+        // clamp to window size
+        if (ImGui::GetDrawData()->DisplaySize.x > (float)width) ImGui::GetDrawData()->DisplaySize.x = (float)width;
+        if (ImGui::GetDrawData()->DisplaySize.y > (float)height) ImGui::GetDrawData()->DisplaySize.y = (float)height;
 
         /*  INFO: IMGUI */
         ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(),command);
         renderPass = SDL_BeginGPURenderPass(command,&targetInfo,1,nullptr); // INFO: begin render pass
 
-        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),command,renderPass);
+
+        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),command,renderPass); //
+
 
         SDL_EndGPURenderPass(renderPass);
         if(SDL_SubmitGPUCommandBuffer(command) == false)
@@ -683,7 +690,17 @@ namespace render
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
+
+        // SDL_GPUViewport viewport = {};
+        // viewport.x = 0;
+        // viewport.y = 0;
+        // viewport.w = ((resource::RenderTexture*)resource::GetRenderTexture(color))->size.x  / 2;
+        // viewport.h = ((resource::RenderTexture*)resource::GetRenderTexture(color))->size.y / 2;
+        //
         renderPass = SDL_BeginGPURenderPass(command,&colorInfo,1,&depthInfo);
+
+        // SDL_SetGPUViewport(renderPass,&viewport);
+        // core::PrintLog(renderPass);
 
         if(renderPass == NULL)
         {
@@ -692,18 +709,58 @@ namespace render
         }
     }
 
+    void CommandBuffer::Record(resource::MeshBuffer_Handle mesh,resource::Pipeline_Handle pipeline)
+    {
+        const resource::MeshBuffer* meshData = resource::GetMeshBuffer(mesh);
+        resource::Pipeline* pipelineData = (resource::Pipeline*)resource::GetPipeline(pipeline);
+
+        SDL_BindGPUGraphicsPipeline(renderPass,pipelineData->pointer);
+
+        SDL_BindGPUVertexBuffers(renderPass,0,&meshData->vertexInfo,1);
+
+        glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f));
+
+        glm::mat4 projectionMatrix = core::GetProjectionMatrix(45.0f,16.0f / 9.0f);
+        glm::mat4 viewMatrix = core::GetViewMatrix(glm::vec3(0.0f,0.0f,1.5f),glm::vec3(0.0f,0.0f,0.0f));
+
+        struct Matrix
+        {
+            glm::mat4x4 viewProjection;
+            glm::mat4x4 model;
+
+        };
+
+        struct Color
+        {
+            glm::vec3 color;
+            float padding;
+        };
+
+        Color color = {glm::vec3(1.0f,0.0f,0.0f),0.0f};
+        Matrix viewProjection = {projectionMatrix * viewMatrix,modelMatrix};
+
+        // INFO: push uniform data
+        SDL_PushGPUVertexUniformData(command,0,&viewProjection,sizeof(Matrix)); // vertex uniform
+        SDL_PushGPUFragmentUniformData(command,0,&color,sizeof(Color));         // fragment uniform
+
+        // std::cout<<meshData->vertexCount<<std::endl;
+        SDL_DrawGPUPrimitives(renderPass,meshData->vertexCount,1,0,0);  // draw call
+    }
+
     void CommandBuffer::Submit()
     {
         SDL_EndGPURenderPass(renderPass);
 
         if(SDL_SubmitGPUCommandBuffer(command) == false)
         {
+            core::PrintLog(NULL);
             SDL_Log("Failed to submit command buffer: %s",SDL_GetError());
             SDL_Quit();
         }
 
         if(SDL_WaitForGPUIdle(device) == false)
         {
+            core::PrintLog(NULL);
             SDL_Log("Failed to wait for GPU idle: %s", SDL_GetError());
             SDL_Quit();
         }

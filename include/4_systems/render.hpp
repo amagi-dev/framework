@@ -20,6 +20,55 @@
 namespace render
 {
 
+    struct UniformBuffer
+    {
+        void* vertexData = NULL;
+        size_t vertexSize = 0;
+
+        void* fragmentData = NULL;
+        size_t fragmentSize = 0;
+
+    };
+
+    enum class Culling
+    {
+        Front,
+        Back,
+        None,
+    };
+
+    enum class ShaderStage
+    {
+        Vertex,
+        Fragment,
+    };
+
+    struct UniformVertex
+    {
+        glm::mat4 modelMatrix;
+        glm::mat4 viewProjection;
+    };
+
+
+    struct Model
+    {
+        SDL_GPUBuffer *vertex = NULL;
+        SDL_GPUBuffer *index = NULL;
+        unsigned int indexCount = 0;
+    };
+
+
+    struct Shader
+    {
+        const SDL_GPUShader *vertex = NULL;
+        const SDL_GPUShader *fragment = NULL;
+    };
+
+    struct Pipeline
+    {
+        SDL_GPUGraphicsPipeline *program = NULL;
+    };
+
     const SDL_GPUDevice* GetDevice();       // get device
     void Initialize();                      // initialize SDL3 GPU device
 
@@ -29,11 +78,9 @@ namespace render
     resource::RenderTexture_Handle CreateRenderTexture_Shadow(const float size);
     void Release_RenderTexture(resource::RenderTexture_Handle &handle); // release RenderTexture
 
-    /* INFO: load mesh */
+    // load mesh
     resource::Mesh_Handle LoadMesh(const char* const path);
     void Release_Mesh(resource::Mesh_Handle &handle);
-
-    resource::MeshBuffer_Handle Upload_Mesh(resource::Mesh_Handle &handle); // INFO: Upload mesh to VRAM
 
     /* INFO: load image */
     resource::Image_Handle LoadImage(const char* const path);
@@ -43,35 +90,43 @@ namespace render
     resource::Texture2D_Handle LoadTexture2D(const char* const path);
     void Release_Image(resource::Texture2D_Handle &handle);
 
-    /* INFO: Upload image to VRAM */
+
+    /* INFO: Upload to VRAM */
     resource::Texture2D_Handle UploadImage(resource::Image_Handle &handle);
+    resource::MeshBuffer_Handle Upload_Mesh(resource::Mesh_Handle &handle);
 
-    /* INFO: load Shader and compile*/
+
+    /* INFO: Shader about */
     resource::Shader_Handle LoadShader(const char* const path,resource::StageType stage);
-
-    /* INFO: Pipeline about */
     resource::Pipeline_Handle CreatePipeline(resource::Shader_Handle vertex,resource::Shader_Handle fragment,const bool isWriteColor,const bool isWriteDepth,const resource::CullMode cull);
 
     class CommandBuffer
     {
     public:
-        CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::ivec3 clearColor = glm::vec3(0,0,0));
+
+        CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::ivec3 clearColor);
+
+
+        void Record(resource::MeshBuffer_Handle mesh,resource::Pipeline_Handle pipeline);
+
 
         void Begin_UI();
         void Begin();
 
-        void Clear();
-
-        // void Record(const core::Handle<core::Model> &model,const core::Material &material);
         void Record_UI();
         void Submit();
 
-    private:
 
+
+
+    private:
 
         SDL_GPURenderPass* renderPass = NULL;
         SDL_GPUCommandBuffer *command = NULL;
     };
+
+    //
+    //
 
     class Swapchain
     {

@@ -69,8 +69,7 @@ namespace core
         unsigned int generation;    // generation level
     };
 
-
-
+    void PrintLog(void* data);
 
     // struct Ray
     // {

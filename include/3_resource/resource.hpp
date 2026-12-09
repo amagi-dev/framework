@@ -76,15 +76,18 @@ namespace resource
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
-        unsigned int indexCount = 0;
 
+        unsigned int vertexCount = 0;
+
+        SDL_GPUBufferBinding vertexInfo = { };
+        SDL_GPUBufferBinding indexInfo = { };
 
         unsigned int generation = 0;
     };
 
     using MeshBuffer_Handle = core::Handle<MeshBuffer>;
     MeshBuffer_Handle SetMeshBuffer(MeshBuffer &mesh);
-    const MeshBuffer* const GetMeshBuffer(MeshBuffer_Handle &handle);
+    MeshBuffer* GetMeshBuffer(MeshBuffer_Handle &handle);
 
 
 
@@ -155,7 +158,7 @@ namespace resource
 
     struct Pipeline
     {
-        const SDL_GPUGraphicsPipeline* const pointer = NULL;
+        SDL_GPUGraphicsPipeline* pointer = NULL;
         CullMode cullMode = CullMode::Back;
         bool canDepthTest = true;
         bool canDepthWrite = true;
@@ -164,6 +167,14 @@ namespace resource
     using Pipeline_Handle = core::Handle<Pipeline>;
     Pipeline_Handle SetPipeline(Pipeline &data);
     const Pipeline* const GetPipeline(const Pipeline_Handle &handle);
+
+    /* INFO: mesh buffer about  */
+
+
+
+
+
+
 
     // uniform buffer
     struct UniformBuffer
@@ -176,13 +187,11 @@ namespace resource
 
     };
 
-
     struct UniformVertex
     {
         glm::mat4 modelMatrix;
         glm::mat4 viewProjection;
     };
-
 
     struct Model
     {

@@ -81,10 +81,12 @@ add_executable(${EXE_NAME} "${EXE_SOURCE_LIST}" "${IMGUI_SOURCE_LIST}")
 target_compile_options("${EXE_NAME}" PRIVATE -Wall)
 # target_compile_options(my_app PRIVATE -Wall -Wextra)
 
+# include path
 target_include_directories(${EXE_NAME} PRIVATE
     "${EXE_INCLUDE_PATH}"
     "${IMGUI_INCLUDE_PATH}")
 
+# precompile headers
 target_precompile_headers(${EXE_NAME} PRIVATE
     <glm/glm.hpp>
     <vector>
