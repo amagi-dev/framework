@@ -78,6 +78,7 @@ namespace resource
         SDL_GPUBuffer *index = NULL;
 
         unsigned int vertexCount = 0;
+        unsigned int indexCount = 0;
 
         SDL_GPUBufferBinding vertexInfo = { };
         SDL_GPUBufferBinding indexInfo = { };
@@ -169,12 +170,6 @@ namespace resource
     const Pipeline* const GetPipeline(const Pipeline_Handle &handle);
 
     /* INFO: mesh buffer about  */
-
-
-
-
-
-
 
     // uniform buffer
     struct UniformBuffer

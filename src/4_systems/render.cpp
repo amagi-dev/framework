@@ -603,7 +603,16 @@ namespace render
         SDL_GPUBufferBinding vertexInfo = {vertexBuffer,0};
         SDL_GPUBufferBinding indexInfo = {indexBuffer,0};
 
-        resource::MeshBuffer meshBuffer = {vertexBuffer,indexBuffer,((unsigned int)resource::GetMesh(handle)->vertices.size()),vertexInfo,indexInfo,0};
+        resource::MeshBuffer meshBuffer = {
+            vertexBuffer,
+            indexBuffer,
+            ((unsigned int)resource::GetMesh(handle)->vertices.size()),
+            ((unsigned int)resource::GetMesh(handle)->indices.size()),
+            vertexInfo,
+            indexInfo,
+            0
+        };
+
         return resource::SetMeshBuffer(meshBuffer);
     }
 
@@ -717,6 +726,8 @@ namespace render
         SDL_BindGPUGraphicsPipeline(renderPass,pipelineData->pointer);
 
         SDL_BindGPUVertexBuffers(renderPass,0,&meshData->vertexInfo,1);
+        SDL_BindGPUIndexBuffer(renderPass,&meshData->indexInfo,SDL_GPU_INDEXELEMENTSIZE_32BIT);
+
 
         glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f));
 
@@ -744,7 +755,8 @@ namespace render
         SDL_PushGPUFragmentUniformData(command,0,&color,sizeof(Color));         // fragment uniform
 
         // std::cout<<meshData->vertexCount<<std::endl;
-        SDL_DrawGPUPrimitives(renderPass,meshData->vertexCount,1,0,0);  // draw call
+        // SDL_DrawGPUPrimitives(renderPass,meshData->vertexCount,1,0,0);          // draw call
+        SDL_DrawGPUIndexedPrimitives(renderPass,meshData->indexCount,1,0,0,0);   // draw call
     }
 
     void CommandBuffer::Submit()
