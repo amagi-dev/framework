@@ -104,7 +104,7 @@ namespace render
     {
     public:
 
-        CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::ivec3 clearColor);
+        CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::vec3 clearColor);
 
 
         void Record(resource::MeshBuffer_Handle mesh,resource::Pipeline_Handle pipeline);

@@ -52,10 +52,10 @@ namespace render
             SDL_Quit();
         }
 
-        colorTargetInfo.texture = texture;                                          // target is color texture
-        colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // clear color
-        colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // begin clear
-        colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // save result at end
+        // colorTargetInfo.texture = texture;                                          // target is color texture
+        // colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // clear color
+        // colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // begin clear
+        // colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // save result at end
 
         resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Color,size,4};
         return resource::SetRenderTexture(renderTexture);
@@ -637,10 +637,11 @@ namespace render
 
         SDL_GPUColorTargetInfo targetInfo = {};
         SDL_zero(targetInfo);
-        targetInfo.texture = swapchainTexture;                              // set swapchain texture
-        targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                          // startup to clear
-        targetInfo.store_op = SDL_GPU_STOREOP_STORE;                        // save to exit
-        targetInfo.clear_color = (SDL_FColor){ 1.0f, 0.0f, 0.0f, 1.0f };    // clear color
+
+        targetInfo.texture = swapchainTexture;                      // set swapchain texture
+        targetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                  // startup to clear
+        targetInfo.store_op = SDL_GPU_STOREOP_STORE;                // save to exit
+        targetInfo.clear_color = (SDL_FColor){0.0f,0.0f,0.0f,1.0f}; // INFO: NOT USE
 
         // INFO: IMGUI
         // clamp to window size
@@ -652,7 +653,7 @@ namespace render
         renderPass = SDL_BeginGPURenderPass(command,&targetInfo,1,nullptr); // INFO: begin render pass
 
 
-        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),command,renderPass); //
+        ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),command,renderPass);
 
 
         SDL_EndGPURenderPass(renderPass);
@@ -669,7 +670,7 @@ namespace render
         }
     }
 
-    CommandBuffer::CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::ivec3 clearColor)
+    CommandBuffer::CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::vec3 clearColor)
     {
         command = SDL_AcquireGPUCommandBuffer(device);
         if(command == NULL)
@@ -754,9 +755,8 @@ namespace render
         SDL_PushGPUVertexUniformData(command,0,&viewProjection,sizeof(Matrix)); // vertex uniform
         SDL_PushGPUFragmentUniformData(command,0,&color,sizeof(Color));         // fragment uniform
 
-        // std::cout<<meshData->vertexCount<<std::endl;
-        // SDL_DrawGPUPrimitives(renderPass,meshData->vertexCount,1,0,0);          // draw call
-        SDL_DrawGPUIndexedPrimitives(renderPass,meshData->indexCount,1,0,0,0);   // draw call
+        // SDL_DrawGPUPrimitives(renderPass,meshData->vertexCount,1,0,0);       // draw call with vertex count
+        SDL_DrawGPUIndexedPrimitives(renderPass,meshData->indexCount,1,0,0,0);  // draw call with index count
     }
 
     void CommandBuffer::Submit()

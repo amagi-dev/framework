@@ -34,7 +34,7 @@ int main()
 
     while(platform::ShouldClose() == false)
     {
-        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.5f)); // generate command buffer
+        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.2f,0.0f)); // generate command buffer
 
         commandBuffer.Record(meshBuffer,pipeline); // record command buffer
 

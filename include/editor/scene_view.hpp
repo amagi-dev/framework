@@ -20,8 +20,6 @@ namespace editor
             {
                 ImVec2 size;
                 size = ImGui::GetContentRegionAvail();
-                std::cout<<"Scene View Size: "<<size.x<<","<<size.y<<std::endl;
-
 
                 ImTextureRef ref = ImTextureRef((ImTextureID)resource::GetRenderTexture(renderTexture)->pointer);
                 ImGui::Image(ref,size);
