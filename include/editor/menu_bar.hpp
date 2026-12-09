@@ -1,8 +1,8 @@
 #ifndef ___MENU_BAR_HPP___
 #define ___MENU_BAR_HPP___
 
-#include "5_scene/scene.hpp"
-#include "4_systems/ui.hpp"
+#include "6_scenes/scene.hpp"
+#include "3_systems/ui.hpp"
 
 namespace editor
 {

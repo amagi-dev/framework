@@ -45,20 +45,27 @@ set(IMGUI_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include/external/imgui")
 
 set(EXE_SOURCE_LIST
     "${EXE_SOURCE_PATH}/0_core/core.cpp"
-    # "${EXE_SOURCE_PATH}/0_core/math.cpp"
 
-    "${EXE_SOURCE_PATH}/1_platform/platform.cpp"
-    "${EXE_SOURCE_PATH}/2_input_output/input.cpp"
+    "${EXE_SOURCE_PATH}/1_platforms/platform.cpp"
 
-    "${EXE_SOURCE_PATH}/3_resource/resource.cpp"
+    "${EXE_SOURCE_PATH}/2_resources/resource.cpp"
 
-    "${EXE_SOURCE_PATH}/4_systems/render.cpp"
-    "${EXE_SOURCE_PATH}/4_systems/mesh.cpp"
-    "${EXE_SOURCE_PATH}/4_systems/physics.cpp"
-    "${EXE_SOURCE_PATH}/4_systems/ui.cpp"
+    "${EXE_SOURCE_PATH}/3_systems/render.cpp"
+    "${EXE_SOURCE_PATH}/3_systems/mesh.cpp"
+    "${EXE_SOURCE_PATH}/3_systems/physics.cpp"
+    "${EXE_SOURCE_PATH}/3_systems/ui.cpp"
+
+
 
 
     "${EXE_SOURCE_PATH}/editor/main.cpp"
+
+    "${EXE_SOURCE_PATH}/editor/menu_bar.cpp"
+    "${EXE_SOURCE_PATH}/editor/hierarchy.cpp"
+    # "${EXE_SOURCE_PATH}/editor/inspector.cpp"
+
+    # "${EXE_SOURCE_PATH}/editor/asset.cpp"
+
 
     "${IMGUI_SOURCE_PATH}/imgui.cpp"
     "${IMGUI_SOURCE_PATH}/imgui_draw.cpp"

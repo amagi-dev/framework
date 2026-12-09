@@ -2,8 +2,9 @@
 #define ___RENDER_HPP___
 
 #include "0_core/core.hpp"
-#include "1_platform/platform.hpp"
-#include "3_resource/resource.hpp"
+#include "1_platforms/platform.hpp"
+#include "2_resources/resource.hpp"
+
 #include "./ui.hpp"
 #include "imgui_internal.h"
 #include <SDL3/SDL_gpu.h>
@@ -73,7 +74,7 @@ namespace render
     void Initialize();                      // initialize SDL3 GPU device
 
     // create render texture
-    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color = glm::vec4(0.0f, 0.0f, 0.0f,1.0f));
+    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size);
     resource::RenderTexture_Handle CreateRenderTexture_Depth(const glm::vec2 &size);
     resource::RenderTexture_Handle CreateRenderTexture_Shadow(const float size);
     void Release_RenderTexture(resource::RenderTexture_Handle &handle); // release RenderTexture

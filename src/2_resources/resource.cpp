@@ -1,4 +1,4 @@
-#include "3_resource/resource.hpp"
+#include "2_resources/resource.hpp"
 #include "0_core/core.hpp"
 #include <SDL3/SDL_log.h>
 

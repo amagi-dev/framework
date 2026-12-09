@@ -1,33 +1,46 @@
-# データ構造
-
-
-
+# Layered Design
 
 # 0 core
-
 - Math
 - Share
 - Struct
 
 etc...
+# 1 platforms
+- startup
 
-# 1 platform
-- Windows
-- Linux
+# 2 resources
+manage buffer and loaded resource
 
-# 2 input_output
-input / output manager
+- texture
+- buffer
+- audio
+- mesh
 
-# 3 resource
-assets manager
+# 3 systems
+- renderer
+- physics
+- audio
+- UI
 
-# 4 systems
+# 4 components
+- Transform
+- renderer
+- CharacterController
 
-render,physics,audio,UI
+# 5 entities
+- Entity
+- UIEntity
 
-## Renderer
-- RenderTexture
+# 6 scenes
+- scene
+- UIScene
 
-# 5 scene
-scene manager
+# editor
+- hierarchy
+- inspector
+- asset
+- scene
+
+
 

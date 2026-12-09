@@ -1,8 +1,8 @@
 #include "0_core/core.hpp"
 #include "0_core/math.hpp"
-#include "1_platform/platform.hpp"
-#include "3_resource/resource.hpp"
-#include "4_systems/render.hpp"
+#include "1_platforms/platform.hpp"
+#include "2_resources/resource.hpp"
+#include "3_systems/render.hpp"
 
 #include "imgui.h"
 
@@ -29,7 +29,7 @@ namespace render
         ((resource::RenderTexture*)resource::GetRenderTexture(handle))->pointer = NULL;
     }
 
-    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size,const glm::vec4 &color)
+    resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size)
     {
         SDL_GPUTexture* texture = NULL;
         SDL_GPUTextureCreateInfo info = {};
@@ -51,11 +51,6 @@ namespace render
             SDL_Log("CreateRenderTexture_Color(): %s",SDL_GetError());
             SDL_Quit();
         }
-
-        // colorTargetInfo.texture = texture;                                          // target is color texture
-        // colorTargetInfo.clear_color = (SDL_FColor){ color.x,color.y,color.z,1.0f }; // clear color
-        // colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;                             // begin clear
-        // colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;                           // save result at end
 
         resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Color,size,4};
         return resource::SetRenderTexture(renderTexture);

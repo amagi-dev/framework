@@ -1,7 +1,7 @@
 #include "0_core/core.hpp"
-#include "1_platform/platform.hpp"
-#include "3_resource/resource.hpp"
-#include "4_systems/render.hpp"
+#include "1_platforms/platform.hpp"
+#include "2_resources/resource.hpp"
+#include "3_systems/render.hpp"
 
 #include "imgui.h"
 #include <SDL3/SDL_gpu.h>

@@ -1,7 +1,7 @@
 #ifndef ___INSPECTOR_HPP___
 #define ___INSPECTOR_HPP___
 
-#include "5_scene/scene.hpp"
+#include "6_scenes/scene.hpp"
 
 namespace editor
 {
@@ -11,13 +11,11 @@ namespace editor
         Inspector() = default;
 
 
-
-
-        void Render()
+        static void Render()
         {
             ImGui::Begin("Inspector");
             {
-                ImGui::Text("Inspector");
+
             }
             ImGui::End();
         }

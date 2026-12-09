@@ -1,10 +1,12 @@
 #include "0_core/core.hpp"
-#include "3_resource/resource.hpp"
-#include "5_scene/scene.hpp"
+#include "2_resources/resource.hpp"
+#include "6_scenes/scene.hpp"
+
+#include "editor/asset.hpp"
 #include "editor/menu_bar.hpp"
 #include "editor/inspector.hpp"
-#include "editor/scene_view.hpp"
-#include <cstddef>
+#include "editor/hierarchy.hpp"
+#include "editor/scene.hpp"
 
 int main()
 {
@@ -25,7 +27,7 @@ int main()
 
     render::Release_Mesh(mesh); // release CPU mesh
 
-    resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight),glm::vec4(0.0f,0.0f,0.0f,1.0f));
+    resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight));
     resource::RenderTexture_Handle renderDepth = render::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
 
@@ -34,7 +36,7 @@ int main()
 
     while(platform::ShouldClose() == false)
     {
-        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.2f,0.0f)); // generate command buffer
+        render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.0f)); // generate command buffer
 
         commandBuffer.Record(meshBuffer,pipeline); // record command buffer
 
@@ -45,8 +47,16 @@ int main()
         {
             editor::MenuBar::Render();
 
-            // FUTURE: scene view
-            editor::SceneView::Render(renderColor);
+
+
+            editor::Hierarchy::Render();
+            editor::Inspector::Render();
+            editor::Asset::Render();
+
+            editor::Scene::Render(renderColor);
+
+
+
         }
         ui::EndFrame();
 
