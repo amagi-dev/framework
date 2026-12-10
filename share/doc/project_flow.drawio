@@ -1,0 +1,152 @@
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram name="ページ-1" id="3c47USyhqTxC-drID-q1">
+    <mxGraphModel dx="1365" dy="919" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="user" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="ユーザー" vertex="1">
+          <mxGeometry height="80" width="60" x="60" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="editor" parent="1" style="swimlane;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;html=1;" value="エディター" vertex="1">
+          <mxGeometry height="260" width="360" x="220" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="se" parent="editor" style="rounded=1;whiteSpace=wrap;html=1;" value="シーンエディター" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ab" parent="editor" style="rounded=1;whiteSpace=wrap;html=1;" value="アセットブラウザ" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="pi" parent="editor" style="rounded=1;whiteSpace=wrap;html=1;" value="プロパティインスペクター" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="bs" parent="editor" style="rounded=1;whiteSpace=wrap;html=1;" value="ビルド設定" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="editor" source="se" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="pi" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" parent="1" style="swimlane;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;html=1;" value="ランタイム" vertex="1">
+          <mxGeometry height="260" width="360" x="640" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gl" parent="runtime" style="rounded=1;whiteSpace=wrap;html=1;" value="ゲームループ" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="rd" parent="runtime" style="rounded=1;whiteSpace=wrap;html=1;" value="レンダラー" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ph" parent="runtime" style="rounded=1;whiteSpace=wrap;html=1;" value="物理エンジン" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="vm" parent="runtime" style="rounded=1;whiteSpace=wrap;html=1;" value="スクリプトVM" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="runtime" source="gl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="rd" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="shared" parent="1" style="swimlane;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;html=1;" value="共有コア（Shared）" vertex="1">
+          <mxGeometry height="140" width="780" x="220" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="ser" parent="shared" style="rounded=1;whiteSpace=wrap;html=1;" value="シリアライズ" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="ap" parent="shared" style="rounded=1;whiteSpace=wrap;html=1;" value="アセットパイプライン" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="eb" parent="shared" style="rounded=1;whiteSpace=wrap;html=1;" value="イベントバス" vertex="1">
+          <mxGeometry height="60" width="140" x="370" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="ecs" parent="shared" style="rounded=1;whiteSpace=wrap;html=1;" value="ECS / 数学ライブラリ" vertex="1">
+          <mxGeometry height="60" width="140" x="540" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="project" parent="1" style="swimlane;startSize=30;fillColor=#e1d5e7;strokeColor=#9673a6;html=1;" value="プロジェクト構成" vertex="1">
+          <mxGeometry height="140" width="780" x="220" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="f_scenes" parent="project" style="shape=folder;fontStyle=1;tabWidth=50;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" value="scenes/" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="f_assets" parent="project" style="shape=folder;fontStyle=1;tabWidth=50;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" value="assets/" vertex="1">
+          <mxGeometry height="60" width="140" x="200" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="f_scripts" parent="project" style="shape=folder;fontStyle=1;tabWidth=50;tabHeight=14;tabPosition=left;html=1;whiteSpace=wrap;" value="scripts/" vertex="1">
+          <mxGeometry height="60" width="140" x="370" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="f_json" parent="project" style="shape=mxgraph.flowchart.document;whiteSpace=wrap;html=1;" value="project.json" vertex="1">
+          <mxGeometry height="60" width="140" x="540" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="se" value="編集">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="gl" value="実行">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="se" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="ser" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="ab" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="ap" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="gl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="ser" value="読込">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="vm" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" target="eb" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="ap" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" target="f_assets" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="ser" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" target="f_scenes" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="NUM3ukGbeZ-IGRwy2tZj" name="ページ-2">
+    <mxGraphModel dx="3389" dy="1413" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=light-dark(#0050EF,#466B9C);fontColor=#ffffff;strokeColor=#001DBC;fontStyle=1;fontSize=22;" value="" vertex="1">
+          <mxGeometry height="436" width="377" x="-298.5" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=22;fontColor=#1B1F24;fillColor=#EEF4FF;fontStyle=1" value="Share" vertex="1">
+          <mxGeometry height="60" width="120" x="81" y="-13" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-18" edge="1" parent="1" source="Of7s0bj0HTlIntw-JUaZ-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="Of7s0bj0HTlIntw-JUaZ-16">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="501.00000000000045" y="398.6467487381167" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-19" edge="1" parent="1" source="Of7s0bj0HTlIntw-JUaZ-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="Of7s0bj0HTlIntw-JUaZ-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=22;fontColor=#1B1F24;fillColor=#EEF4FF;fontStyle=1" value="Editor" vertex="1">
+          <mxGeometry height="60" width="120" x="445" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-8" edge="1" parent="1" source="Of7s0bj0HTlIntw-JUaZ-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;fontStyle=1;fontSize=22;" target="Of7s0bj0HTlIntw-JUaZ-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=22;fontColor=#1B1F24;fillColor=#EEF4FF;fontStyle=1" value="User-C#" vertex="1">
+          <mxGeometry height="60" width="120" x="-170" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-15" edge="1" parent="1" source="Of7s0bj0HTlIntw-JUaZ-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;fontStyle=1;fontSize=22;" target="Of7s0bj0HTlIntw-JUaZ-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;strokeColor=#9DB8F2;strokeWidth=1;arcSize=18;fontSize=22;fontColor=#1B1F24;fillColor=#EEF4FF;fontStyle=1" value="Runtime" vertex="1">
+          <mxGeometry height="60" width="120" x="-170" y="151" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-12" edge="1" parent="1" source="Of7s0bj0HTlIntw-JUaZ-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;innerLoopWaypoints=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;fontStyle=1;fontSize=22;" target="Of7s0bj0HTlIntw-JUaZ-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=43;fontStyle=1" value="Dependency" vertex="1">
+          <mxGeometry height="105" width="344" x="-119" y="-161" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fontStyle=1;fontSize=19;" value="C++ shared library" vertex="1">
+          <mxGeometry height="109" width="233" x="-1414" y="193" as="geometry" />
+        </mxCell>
+        <mxCell id="Of7s0bj0HTlIntw-JUaZ-24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fontStyle=1;fontSize=19;" value="C# code" vertex="1">
+          <mxGeometry height="109" width="233" x="-1411" y="439" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
