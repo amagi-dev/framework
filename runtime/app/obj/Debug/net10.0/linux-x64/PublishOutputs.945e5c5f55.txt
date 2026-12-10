@@ -1,0 +1,2 @@
+/home/amagi/Projects/framework/runtime/app/bin/Debug/net10.0/linux-x64/publish/libruntime.so
+/home/amagi/Projects/framework/runtime/app/bin/Debug/net10.0/linux-x64/publish/app

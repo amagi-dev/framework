@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "dgSpecHash": "pxsrHcsxoSA=",
+  "success": true,
+  "projectFilePath": "/home/amagi/Projects/framework/runtime/app/app.csproj",
+  "expectedPackageFiles": [
+    "/home/amagi/.nuget/packages/microsoft.dotnet.ilcompiler/10.0.15/microsoft.dotnet.ilcompiler.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/microsoft.net.illink.tasks/10.0.15/microsoft.net.illink.tasks.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/runtime.linux-x64.microsoft.dotnet.ilcompiler/10.0.15/runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/microsoft.netcore.app.runtime.linux-x64/10.0.15/microsoft.netcore.app.runtime.linux-x64.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/microsoft.aspnetcore.app.runtime.linux-x64/10.0.15/microsoft.aspnetcore.app.runtime.linux-x64.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/microsoft.netcore.app.runtime.nativeaot.linux-x64/10.0.15/microsoft.netcore.app.runtime.nativeaot.linux-x64.10.0.15.nupkg.sha512",
+    "/home/amagi/.nuget/packages/runtime.linux-x64.microsoft.dotnet.ilcompiler/10.0.15/runtime.linux-x64.microsoft.dotnet.ilcompiler.10.0.15.nupkg.sha512"
+  ],
+  "logs": []
+}

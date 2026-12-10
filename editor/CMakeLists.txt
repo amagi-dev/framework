@@ -27,6 +27,8 @@ set(SOURCE_LIST
     "${SOURCE_PATH}/hierarchy.cpp"
     "${SOURCE_PATH}/inspector.cpp"
     "${SOURCE_PATH}/asset.cpp"
+    # "${SOURCE_PATH}/scene.cpp"
+
     "${SOURCE_PATH}/main.cpp"
 )
 

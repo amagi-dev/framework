@@ -3,6 +3,7 @@
 
 #include "6_scenes/scene.hpp"
 
+#include "imgui.h"
 namespace editor
 {
     class Inspector
@@ -13,12 +14,12 @@ namespace editor
 
         static void Render()
         {
-        //     ImGui::Begin("Inspector");
-        //     {
-        //
-        //     }
-        //     ImGui::End();
-        }
+            ImGui::Begin("Inspector");
+            {
+
+            }
+            ImGui::End();
+            }
 
     private:
     };

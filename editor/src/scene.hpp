@@ -4,6 +4,7 @@
 #include "2_resources/resource.hpp"
 #include "6_scenes/scene.hpp"
 
+#include "imgui.h"
 
 namespace editor
 {
@@ -12,20 +13,18 @@ namespace editor
     public:
         Scene() = default;
 
-        //
-        // static void Render(resource::RenderTexture_Handle renderTexture)
-        // {
-        //
-        //     if(ImGui::Begin("Scene") == true)
-        //     {
-        //         ImVec2 size;
-        //         size = ImGui::GetContentRegionAvail();
-        //         ImTextureRef ref = ImTextureRef((ImTextureID)resource::GetRenderTexture(renderTexture)->pointer);
-        //         ImGui::Image(ref,size);
-        //     }
-        //     ImGui::End();
-        //
-        // }
+        static void Render(resource::RenderTexture_Handle renderTexture)
+        {
+            if(ImGui::Begin("Scene") == true)
+            {
+                ImVec2 size;
+                size = ImGui::GetContentRegionAvail();
+                ImTextureRef ref = ImTextureRef((ImTextureID)resource::GetRenderTexture(renderTexture)->pointer);
+                ImGui::Image(ref,size);
+            }
+            ImGui::End();
+
+        }
 
     private:
     };
