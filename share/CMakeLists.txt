@@ -57,7 +57,16 @@ set(IMGUI_SOURCE_LIST
 )
 
 
-add_library(${PROJECT_NAME} STATIC "${SOURCE_LIST}" "${IMGUI_SOURCE_LIST}")     # Static library
+# IMGUI source files
+set(ASSET_BINARY_LIST
+    "${CMAKE_CURRENT_SOURCE_DIR}/asset/nerdfont.o"
+    "${CMAKE_CURRENT_SOURCE_DIR}/asset/japanese.o"
+    "${CMAKE_CURRENT_SOURCE_DIR}/asset/icon.o"
+)
+
+
+add_library(${PROJECT_NAME} STATIC "${SOURCE_LIST}" "${IMGUI_SOURCE_LIST}" "${ASSET_BINARY_LIST}")     # Static library
+
 set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)  # C# options
 
 # compiler options

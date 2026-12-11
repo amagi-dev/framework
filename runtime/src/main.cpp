@@ -24,23 +24,23 @@ extern "C" EXPORT void DrawChange()
 
 extern "C" EXPORT void entry()
 {
-    isDraw = false;
+    isDraw = true;
 
     // initialize
     platform::Initialize(glm::ivec2(core::windowWidth,core::windowHeight),"SDL3 GPU Runtime");  // ploatform
     render::Initialize();                                                                       // render
     ui::Initialize();                                                                           // UI
-
-    resource::Shader_Handle vertex = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Vertex);
-    resource::Shader_Handle fragment = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Fragment);
-
-    resource::Pipeline_Handle pipeline = render::CreatePipeline(vertex,fragment,true,true,resource::CullMode::Back);
-
-    resource::Mesh_Handle mesh = render::LoadMesh("assets/models/cube.gltf");
-    resource::MeshBuffer_Handle meshBuffer = render::Upload_Mesh(mesh); // upload VRAM
-
-    render::Release_Mesh(mesh); // release CPU mesh
-
+    //
+    // resource::Shader_Handle vertex = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Vertex);
+    // resource::Shader_Handle fragment = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Fragment);
+    //
+    // resource::Pipeline_Handle pipeline = render::CreatePipeline(vertex,fragment,true,true,resource::CullMode::Back);
+    //
+    // resource::Mesh_Handle mesh = render::LoadMesh("assets/models/cube.gltf");
+    // resource::MeshBuffer_Handle meshBuffer = render::Upload_Mesh(mesh); // upload VRAM
+    //
+    // render::Release_Mesh(mesh); // release CPU mesh
+    //
     resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight));
     resource::RenderTexture_Handle renderDepth = render::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
@@ -50,7 +50,7 @@ extern "C" EXPORT void entry()
 
         if(isDraw)
         {
-            commandBuffer.Record(meshBuffer,pipeline); // record command buffer
+            // commandBuffer.Record(meshBuffer,pipeline); // record command buffer
         }
 
         commandBuffer.Submit();

@@ -56,7 +56,10 @@ namespace editor
 
         static void Render()
         {
-            ImGui::Begin("Asset");
+            // ImGui::Begin("asset");
+            // ImGui::Begin("アセット");
+            ImGui::Begin("アセット");
+            // ImGui::Begin(u8"アセット");
             {
                 const float iconSize = 60 * 2;
                 const float padding  = 20.0f;
@@ -84,17 +87,18 @@ namespace editor
                         ImVec2 btn_size(glyph->X1 - glyph->X0,glyph->Y1 - glyph->Y0);
                         ImTextureRef tex_id = ImGui::GetIO().Fonts->TexID;
 
-                        if(ImGui::ImageButton("file",tex_id,btn_size,ImVec2(glyph->U0,glyph->V0),ImVec2(glyph->U1,glyph->V1)))
+                        if(ImGui::ImageButton("ファイル",tex_id,btn_size,ImVec2(glyph->U0,glyph->V0),ImVec2(glyph->U1,glyph->V1)))
                         {
 
                         }
-
-                        // ダブルクリックで開く
+                        //
+                        // double click
                         if(ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
                         {
                             // OpenAsset(asset);
                         }
 
+                        // Drag and Drop
                         if(ImGui::BeginDragDropSource(ImGuiDragDropFlags_None))
                         {
                             // ペイロード: ここではインデックスを渡す(コピーされる)

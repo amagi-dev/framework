@@ -43,3 +43,23 @@ mkdir build && cmake -S . -B "build" -G "Ninja" -DASSIMP_BUILD_ZLIB=ON -DCMAKE_B
 | assimp | `6.0.x` | animation importer |
 | Box3D | `master` | physics |
 
+
+
+
+
+## Command list
+
+### font convert to binaray for linux
+```.sh
+objcopy -I binary -O elf64-x86-64 --rename-section .data=.rodata,alloc,load,readonly,data,contents MyFont.ttf font_data.o
+
+
+# シンボル確認
+nm -C font_data.o | grep _binary_
+
+# または静的ライブラリ（.a）の中身を確認する場合
+nm -C libyour_fonts.a | grep _binary
+```
+
+
+
