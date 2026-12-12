@@ -1,9 +1,5 @@
 # READ ME
 
-
-
-
-
 ## Anarchy Linux case
 ```.sh
 sudo pacman -Syu directx-shader-compiler
@@ -42,9 +38,6 @@ mkdir build && cmake -S . -B "build" -G "Ninja" -DASSIMP_BUILD_ZLIB=ON -DCMAKE_B
 | SDL_shadercross | `master` | shader compiler |
 | assimp | `6.0.x` | animation importer |
 | Box3D | `master` | physics |
-
-
-
 
 
 ## Command list

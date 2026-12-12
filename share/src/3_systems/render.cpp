@@ -343,7 +343,8 @@ namespace render
         SDL_GPUColorTargetDescription colorDescription;
         SDL_zero(colorDescription);
         colorDescription.blend_state.enable_blend = false; // Alpha blend
-        colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::GetWindow());
+        // colorDescription.format = SDL_GetGPUSwapchainTextureFormat(device,platform::GetWindow());
+        colorDescription.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT; // 16 bit float RGBA
 
         SDL_GPUGraphicsPipelineCreateInfo pipelineInfo;
         SDL_zero(pipelineInfo);
@@ -627,6 +628,8 @@ namespace render
         SDL_GPUCommandBuffer* command = NULL;
         SDL_GPUTexture *swapchainTexture = NULL;
 
+        std::cout<<"Error"<<std::endl;
+
         command = SDL_AcquireGPUCommandBuffer(device);   // get command buffer
 
         Uint32 width = 0;
@@ -659,7 +662,6 @@ namespace render
 
         ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(),command,renderPass);
 
-
         SDL_EndGPURenderPass(renderPass);
         if(SDL_SubmitGPUCommandBuffer(command) == false)
         {
@@ -667,11 +669,14 @@ namespace render
             SDL_Quit();
         }
 
+
         if(SDL_WaitForGPUIdle(device) == false)
         {
             SDL_Log("Failed to wait for GPU idle: %s", SDL_GetError());
             SDL_Quit();
         }
+
+
     }
 
     CommandBuffer::CommandBuffer(resource::RenderTexture_Handle color,resource::RenderTexture_Handle depth,const glm::vec3 clearColor)
@@ -725,6 +730,8 @@ namespace render
 
     void CommandBuffer::Record(resource::MeshBuffer_Handle mesh,resource::Pipeline_Handle pipeline)
     {
+
+
         const resource::MeshBuffer* meshData = resource::GetMeshBuffer(mesh);
         resource::Pipeline* pipelineData = (resource::Pipeline*)resource::GetPipeline(pipeline);
 
@@ -734,10 +741,10 @@ namespace render
         SDL_BindGPUIndexBuffer(renderPass,&meshData->indexInfo,SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
 
-        glm::mat4 modelMatrix = core::GetModelMatrix(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f));
+        glm::mat4 modelMatrix = math::GetModelMatrix(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f));
 
-        glm::mat4 projectionMatrix = core::GetProjectionMatrix(45.0f,16.0f / 9.0f);
-        glm::mat4 viewMatrix = core::GetViewMatrix(glm::vec3(0.0f,0.0f,1.5f),glm::vec3(0.0f,0.0f,0.0f));
+        glm::mat4 projectionMatrix = math::GetProjectionMatrix(45.0f,16.0f / 9.0f);
+        glm::mat4 viewMatrix = math::GetViewMatrix(glm::vec3(0.0f,0.0f,1.5f),glm::vec3(0.0f,0.0f,0.0f));
 
         struct Matrix
         {
@@ -765,8 +772,10 @@ namespace render
 
     void CommandBuffer::Submit()
     {
-        SDL_EndGPURenderPass(renderPass);
 
+        // std::cout<<"Error"<<std::endl;
+            SDL_EndGPURenderPass(renderPass);
+        // std::cout<<"        Error"<<std::endl;
         if(SDL_SubmitGPUCommandBuffer(command) == false)
         {
             core::PrintLog(NULL);

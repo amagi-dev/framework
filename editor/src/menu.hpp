@@ -1,5 +1,5 @@
-#ifndef ___MENU_BAR_HPP___
-#define ___MENU_BAR_HPP___
+#ifndef ___MENU_HPP___
+#define ___MENU_HPP___
 
 #include "6_scenes/scene.hpp"
 #include "3_systems/ui.hpp"
@@ -8,7 +8,7 @@
 
 namespace editor
 {
-    class MenuBar
+    class Menu
     {
     public:
         static void Render()
@@ -78,7 +78,7 @@ namespace editor
 
 
     private:
-        MenuBar() = default;
+        Menu() = default;
     };
 }
 #endif

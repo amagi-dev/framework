@@ -18,9 +18,9 @@ namespace editor
             if(ImGui::Begin("Scene") == true)
             {
                 ImVec2 size;
-                size = ImGui::GetContentRegionAvail();
-                ImTextureRef ref = ImTextureRef((ImTextureID)resource::GetRenderTexture(renderTexture)->pointer);
-                ImGui::Image(ref,size);
+                // size = ImGui::GetContentRegionAvail();
+                // ImTextureRef ref = ImTextureRef((ImTextureID)resource::GetRenderTexture(renderTexture)->pointer);
+                // ImGui::Image(ref,size);
             }
             ImGui::End();
 

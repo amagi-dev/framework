@@ -23,11 +23,11 @@ set(SHARE_INCLUDE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../share/include")
 
 # list up source files
 set(SOURCE_LIST
-    "${SOURCE_PATH}/menu_bar.cpp"
+    "${SOURCE_PATH}/menu.cpp"
     "${SOURCE_PATH}/hierarchy.cpp"
     "${SOURCE_PATH}/inspector.cpp"
     "${SOURCE_PATH}/asset.cpp"
-    # "${SOURCE_PATH}/scene.cpp"
+    "${SOURCE_PATH}/scene.cpp"
 
     "${SOURCE_PATH}/main.cpp"
 )

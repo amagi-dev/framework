@@ -23,7 +23,6 @@ namespace editor
 
         Asset() = default;
 
-
         static void Initialize()
         {
             g_assets.push_back({"Cube","test path",nullptr});
