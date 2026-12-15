@@ -16,7 +16,7 @@ namespace resource
     /* INFO: RenderTexture  */
 
     // texture
-    struct RenderTexture
+    struct RenderTextureData
     {
         // format
         enum class Format
@@ -37,9 +37,9 @@ namespace resource
         unsigned int generation = 0;
     };
 
-    using RenderTexture_Handle = core::Handle<RenderTexture>;
-    RenderTexture_Handle SetRenderTexture(RenderTexture &texture);
-    const RenderTexture* const GetRenderTexture(const RenderTexture_Handle &handle);
+    using RenderTexture_Handle = core::Handle<RenderTextureData>;
+    RenderTexture_Handle SetRenderTexture(RenderTextureData &texture);
+    const RenderTextureData* const GetRenderTexture(const RenderTexture_Handle &handle);
 
 
 
@@ -55,7 +55,7 @@ namespace resource
     };
 
     // mesh
-    struct Mesh
+    struct MeshData
     {
         std::vector<Vertex> vertices;
         std::vector<unsigned int> indices;
@@ -65,13 +65,13 @@ namespace resource
     };
 
 
-    using Mesh_Handle = core::Handle<Mesh>;
-    Mesh_Handle SetMesh(Mesh &mesh);
-    const Mesh* const GetMesh(Mesh_Handle &handle);
+    using Mesh_Handle = core::Handle<MeshData>;
+    Mesh_Handle SetMesh(MeshData &mesh);
+    const MeshData* const GetMesh(Mesh_Handle &handle);
 
 
     /* INFO: Mesh in VRAM  */
-    struct MeshBuffer
+    struct MeshBufferData
     {
         SDL_GPUBuffer *vertex = NULL;
         SDL_GPUBuffer *index = NULL;
@@ -85,9 +85,9 @@ namespace resource
         unsigned int generation = 0;
     };
 
-    using MeshBuffer_Handle = core::Handle<MeshBuffer>;
-    MeshBuffer_Handle SetMeshBuffer(MeshBuffer &mesh);
-    MeshBuffer* GetMeshBuffer(MeshBuffer_Handle &handle);
+    using MeshBuffer_Handle = core::Handle<MeshBufferData>;
+    MeshBuffer_Handle SetMeshBuffer(MeshBufferData &mesh);
+    MeshBufferData* GetMeshBuffer(MeshBuffer_Handle &handle);
 
 
 
@@ -194,9 +194,17 @@ namespace resource
         unsigned int indexCount = 0;
     };
 
-
-
+// using Shader     = Shader_Handle;
+// using Pipeline   = Pipeline_Handle;
+using Mesh       = Mesh_Handle;
+// using MeshBuffer = MeshBuffer_Handle;
+using RenderTex  = RenderTexture_Handle;
+using Stage      = StageType;
+using CullMode   = CullMode;
 }
+
+namespace res = resource; // alias for resource namespace
+
 #endif
 
 

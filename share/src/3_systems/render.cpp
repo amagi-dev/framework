@@ -35,7 +35,7 @@ namespace render
     void Release_RenderTexture(resource::RenderTexture_Handle &handle)
     {
         SDL_ReleaseGPUTexture(device,resource::GetRenderTexture(handle)->pointer);
-        ((resource::RenderTexture*)resource::GetRenderTexture(handle))->pointer = NULL;
+        ((resource::RenderTextureData*)resource::GetRenderTexture(handle))->pointer = NULL;
     }
 
     resource::RenderTexture_Handle CreateRenderTexture_Color(const glm::vec2 &size)
@@ -61,7 +61,7 @@ namespace render
             SDL_Quit();
         }
 
-        resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Color,size,4};
+        resource::RenderTextureData renderTexture = {texture,resource::RenderTextureData::Format::Color,size,4};
         return resource::SetRenderTexture(renderTexture);
     }
 
@@ -95,7 +95,7 @@ namespace render
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-        resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Depth,size,1};
+        resource::RenderTextureData renderTexture = {texture,resource::RenderTextureData::Format::Depth,size,1};
         return resource::SetRenderTexture(renderTexture);
     }
 
@@ -294,7 +294,7 @@ namespace render
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
         depthInfo.store_op = SDL_GPU_STOREOP_DONT_CARE;
 
-        resource::RenderTexture renderTexture = {texture,resource::RenderTexture::Format::Depth,glm::ivec2(resolution,resolution),1};
+        resource::RenderTextureData renderTexture = {texture,resource::RenderTextureData::Format::Depth,glm::ivec2(resolution,resolution),1};
         return resource::SetRenderTexture(renderTexture);
     }
 
@@ -608,7 +608,7 @@ namespace render
         SDL_GPUBufferBinding vertexInfo = {vertexBuffer,0};
         SDL_GPUBufferBinding indexInfo = {indexBuffer,0};
 
-        resource::MeshBuffer meshBuffer = {
+        resource::MeshBufferData meshBuffer = {
             vertexBuffer,
             indexBuffer,
             ((unsigned int)resource::GetMesh(handle)->vertices.size()),
@@ -691,7 +691,7 @@ namespace render
         SDL_GPUColorTargetInfo colorInfo = {};
         SDL_zero(colorInfo);
 
-        colorInfo.texture = ((resource::RenderTexture*)resource::GetRenderTexture(color))->pointer;  // color texture
+        colorInfo.texture = ((resource::RenderTextureData*)resource::GetRenderTexture(color))->pointer;  // color texture
         colorInfo.clear_color.r = clearColor.r;
         colorInfo.clear_color.g = clearColor.g;
         colorInfo.clear_color.b = clearColor.b;
@@ -703,7 +703,7 @@ namespace render
         SDL_GPUDepthStencilTargetInfo depthInfo = {};
         SDL_zero(depthInfo);
 
-        depthInfo.texture =  ((resource::RenderTexture*)resource::GetRenderTexture(depth))->pointer;  // depth texture
+        depthInfo.texture =  ((resource::RenderTextureData*)resource::GetRenderTexture(depth))->pointer;  // depth texture
 
         depthInfo.clear_depth = 1.0f;
         depthInfo.load_op = SDL_GPU_LOADOP_CLEAR;
@@ -732,7 +732,7 @@ namespace render
     {
 
 
-        const resource::MeshBuffer* meshData = resource::GetMeshBuffer(mesh);
+        const resource::MeshBufferData* meshData = resource::GetMeshBuffer(mesh);
         resource::Pipeline* pipelineData = (resource::Pipeline*)resource::GetPipeline(pipeline);
 
         SDL_BindGPUGraphicsPipeline(renderPass,pipelineData->pointer);

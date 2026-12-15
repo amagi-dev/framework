@@ -7,10 +7,10 @@ namespace resource
 {
 
     /* INFO: RenderTexture */
-    static std::vector<RenderTexture> renderTextures = { };
+    static std::vector<RenderTextureData> renderTextures = { };
 
     // set data
-    RenderTexture_Handle SetRenderTexture(RenderTexture &texture)
+    RenderTexture_Handle SetRenderTexture(RenderTextureData &texture)
     {
 
 
@@ -19,39 +19,39 @@ namespace resource
     }
 
     // get data pointer
-    const RenderTexture* const GetRenderTexture(const RenderTexture_Handle &handle)
+    const RenderTextureData* const GetRenderTexture(const RenderTexture_Handle &handle)
     {
         return &renderTextures.at(handle.index);
     };
 
     /* INFO: Mesh */
-    static std::vector<Mesh> meshes = { };
+    static std::vector<MeshData> meshes = { };
 
     // set
-    Mesh_Handle SetMesh(Mesh &mesh)
+    Mesh_Handle SetMesh(MeshData &mesh)
     {
         meshes.push_back(std::move(mesh));
         return Mesh_Handle{(unsigned int)(meshes.size() - 1),0};
     }
 
     // get
-    const Mesh* const GetMesh(Mesh_Handle &handle)
+    const MeshData* const GetMesh(Mesh_Handle &handle)
     {
         return &meshes.at(handle.index);
     };
 
 
     /* INFO: Mesh in VRAM */
-    static std::vector<MeshBuffer> mesheBuffer = { };
+    static std::vector<MeshBufferData> mesheBuffer = { };
 
     // set
-    resource::MeshBuffer_Handle SetMeshBuffer(MeshBuffer &mesh)
+    resource::MeshBuffer_Handle SetMeshBuffer(MeshBufferData &mesh)
     {
         mesheBuffer.push_back(std::move(mesh));
         return MeshBuffer_Handle{(unsigned int)(mesheBuffer.size() - 1),0};
     }
 
-    MeshBuffer* GetMeshBuffer(MeshBuffer_Handle &handle)
+    MeshBufferData* GetMeshBuffer(MeshBuffer_Handle &handle)
     {
         return &mesheBuffer.at(handle.index);
     }

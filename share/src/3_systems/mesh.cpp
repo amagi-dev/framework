@@ -11,7 +11,7 @@
 namespace render
 {
 
-    void BuildMesh(resource::Mesh *const mesh_out,const aiMesh& mesh)
+    void BuildMesh(resource::MeshData *const mesh_out,const aiMesh& mesh)
     {
         if(mesh_out == NULL)
         {
@@ -67,11 +67,11 @@ namespace render
         }
     }
 
-    void LoadMeshFromNode_Recursive(std::vector<resource::Mesh>* const mesh_out,const aiScene &scene,const aiNode &node)
+    void LoadMeshFromNode_Recursive(std::vector<resource::MeshData>* const mesh_out,const aiScene &scene,const aiNode &node)
     {
         for(unsigned int i = 0; i < node.mNumMeshes; i++)
         {
-            mesh_out->push_back(resource::Mesh{});
+            mesh_out->push_back(resource::MeshData{});
             BuildMesh(&mesh_out->back(),*scene.mMeshes[node.mMeshes[i]]);
         }
 
@@ -105,7 +105,7 @@ namespace render
             SDL_Quit();
         }
 
-        std::vector<resource::Mesh> mesh;
+        std::vector<resource::MeshData> mesh;
         LoadMeshFromNode_Recursive(&mesh,*scene,*scene->mRootNode);
 
         return resource::SetMesh(mesh.back());
@@ -113,8 +113,8 @@ namespace render
 
     void Release_Mesh(resource::Mesh_Handle &handle)
     {
-        resource::Mesh* mesh = (resource::Mesh*)resource::GetMesh(handle);
-        *mesh = resource::Mesh{ };
+        resource::MeshData* mesh = (resource::MeshData*)resource::GetMesh(handle);
+        *mesh = resource::MeshData{ };
     }
 
 

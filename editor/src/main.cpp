@@ -17,15 +17,12 @@
 
     render::Initialize(); // render
 
-
     // ImGui
     ui::Initialize();
     ui::IntegrateWithRenderer();
 
     // dock initialize
     editor::Asset::Initialize();
-
-    // std::cout<<"Error begin"<<std::endl;
 
     resource::Shader_Handle vertex = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Vertex);
     resource::Shader_Handle fragment = render::LoadShader("assets/shaders/3d/basic.hlsl",resource::StageType::Fragment);
@@ -35,15 +32,17 @@
     resource::Mesh_Handle mesh = render::LoadMesh("assets/models/cube.gltf");
     resource::MeshBuffer_Handle meshBuffer = render::Upload_Mesh(mesh); // upload VRAM
 
-    render::Release_Mesh(mesh); // release CPU mesh
+    // render::Release_Mesh(mesh); // release CPU mesh
 
-    resource::RenderTexture_Handle renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight));
+    res::RenderTex renderColor = render::CreateRenderTexture_Color(glm::vec2(core::windowWidth,core::windowHeight));
     resource::RenderTexture_Handle renderDepth = render::CreateRenderTexture_Depth(glm::vec2(core::windowWidth,core::windowHeight));
 
     // std::cout<<"Error end"<<std::endl;
     while(platform::ShouldClose() == false)
     {
         render::CommandBuffer commandBuffer(renderColor,renderDepth,glm::vec3(0.0f,0.0f,0.0f)); // generate command buffer
+
+
 
 
         // std::cout<<"Editor begin"<<std::endl;
@@ -56,12 +55,13 @@
         // INFO: UI
         ui::NewFrame();
         {
-            // editor::Menu::Render();
-            //
+            editor::Menu::Render();
+
             // editor::Hierarchy::Render();
             // editor::Inspector::Render();
             // editor::Asset::Render();
-            // editor::Scene::Render(renderColor);
+            editor::Scene::Render(renderColor);
+
         }
 
         ui::EndFrame();
