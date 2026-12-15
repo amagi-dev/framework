@@ -628,7 +628,7 @@ namespace render
         SDL_GPUCommandBuffer* command = NULL;
         SDL_GPUTexture *swapchainTexture = NULL;
 
-        std::cout<<"Error"<<std::endl;
+        // std::cout<<"Error"<<std::endl;
 
         command = SDL_AcquireGPUCommandBuffer(device);   // get command buffer
 

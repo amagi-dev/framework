@@ -1,6 +1,11 @@
-build/
-.cache/
-CMakeFiles/
-.compile_commands.json
+share/build/
+share.cache/
+share/CMakeFiles/
+
+editor/build/
+editor/.cache/
+editor/CMakeFiles/
+
+
 
 

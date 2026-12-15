@@ -56,7 +56,6 @@ set(IMGUI_SOURCE_LIST
     "${IMGUI_SOURCE_PATH}/backends/imgui_impl_sdlgpu3.cpp"
 )
 
-
 # IMGUI source files
 set(ASSET_BINARY_LIST
     "${CMAKE_CURRENT_SOURCE_DIR}/asset/nerdfont.o"

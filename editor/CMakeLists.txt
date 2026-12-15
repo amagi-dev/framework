@@ -52,7 +52,7 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
 
 
 # share
-target_link_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../share/build/linux")
+target_link_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../share/build")
 target_link_libraries(${PROJECT_NAME} PRIVATE "share")
 
 

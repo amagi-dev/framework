@@ -1,0 +1,8 @@
+# ninja log v7
+1	1811	1796898776149876247	CMakeFiles/editor.dir/cmake_pch.hxx.pch	c4cf98cba65a4be0
+2	1783	1796899188594285961	CMakeFiles/editor.dir/src/main.cpp.o	7f6c08a9d5d931d7
+1784	1964	1796899190376261769	libeditor.so	ebf7ccc76c9a22d4
+1	1841	1796899490360186137	CMakeFiles/runtime.dir/cmake_pch.hxx.pch	a40b49ff743421fd
+2	1756	1796962524367246765	CMakeFiles/runtime.dir/src/main.cpp.o	ba2b27bc6b9eaf09
+2	185	1796966048663897771	libruntime.so	156460bc80e150e1
+1	195	1796966544595483794	libruntime.so	156460bc80e150e1

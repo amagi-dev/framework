@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/home/amagi/Projects/framework/runtime/build/linux",
+  "command": "/usr/bin/clang++ -Druntime_EXPORTS -I/home/amagi/Projects/framework/runtime/../share/include -I/home/amagi/Projects/framework/runtime/../share/include/external/imgui -g -fPIC -Winvalid-pch -fpch-instantiate-templates -Xclang -emit-pch -Xclang -include -Xclang /home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx -x c++-header -o CMakeFiles/runtime.dir/cmake_pch.hxx.pch -c /home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx.cxx",
+  "file": "/home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx.cxx",
+  "output": "/home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx.pch"
+},
+{
+  "directory": "/home/amagi/Projects/framework/runtime/build/linux",
+  "command": "/usr/bin/clang++ -Druntime_EXPORTS -I/home/amagi/Projects/framework/runtime/../share/include -I/home/amagi/Projects/framework/runtime/../share/include/external/imgui -g -fPIC -Wall -Winvalid-pch -Xclang -include-pch -Xclang /home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx.pch -Xclang -include -Xclang /home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/cmake_pch.hxx -o CMakeFiles/runtime.dir/src/main.cpp.o -c /home/amagi/Projects/framework/runtime/src/main.cpp",
+  "file": "/home/amagi/Projects/framework/runtime/src/main.cpp",
+  "output": "/home/amagi/Projects/framework/runtime/build/linux/CMakeFiles/runtime.dir/src/main.cpp.o"
+}
+]
